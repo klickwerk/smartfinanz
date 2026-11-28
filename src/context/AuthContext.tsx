@@ -10,6 +10,8 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<{ error: AuthError | null }>;
   resetPassword: (email: string) => Promise<{ error: AuthError | null }>;
+  sendLoginCode: (email: string) => Promise<{ error: AuthError | null }>;
+  verifyLoginCode: (email: string, code: string) => Promise<{ error: AuthError | null }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -108,6 +110,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  // Login per Einmal-Code (funktioniert auch in der installierten PWA, weil kein Link geöffnet werden muss)
+  const sendLoginCode = async (email: string) => {
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { shouldCreateUser: false },
+      });
+      return { error };
+    } catch (error) {
+      console.error('Error in sendLoginCode:', error);
+      return { error: error as AuthError };
+    }
+  };
+
+  const verifyLoginCode = async (email: string, code: string) => {
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: code.replace(/\s/g, ''),
+        type: 'email',
+      });
+      return { error };
+    } catch (error) {
+      console.error('Error in verifyLoginCode:', error);
+      return { error: error as AuthError };
+    }
+  };
+
   const resetPassword = async (email: string) => {
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -128,6 +158,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     signIn,
     signOut,
     resetPassword,
+    sendLoginCode,
+    verifyLoginCode,
   };
 
   return (

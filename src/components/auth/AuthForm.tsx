@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Mail, Lock, User, Eye, EyeOff, LogIn, UserPlus, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, LogIn, UserPlus, ArrowLeft, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 
-type AuthMode = 'login' | 'register' | 'forgot-password';
+type AuthMode = 'login' | 'register' | 'forgot-password' | 'code';
 
 export const AuthForm: React.FC = () => {
   const [mode, setMode] = useState<AuthMode>('login');
@@ -14,8 +14,18 @@ export const AuthForm: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
 
-  const { signIn, signUp, resetPassword } = useAuth();
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setError(null);
+    setSuccess(null);
+    setCode('');
+    setCodeSent(false);
+  };
+
+  const { signIn, signUp, resetPassword, sendLoginCode, verifyLoginCode } = useAuth();
   const { activeTheme } = useTheme();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -41,6 +51,21 @@ export const AuthForm: React.FC = () => {
         } else {
           setSuccess('Registrierung erfolgreich! Bitte überprüfe deine E-Mail für die Bestätigung.');
         }
+      } else if (mode === 'code') {
+        if (!codeSent) {
+          const { error } = await sendLoginCode(email);
+          if (error) {
+            setError(getErrorMessage(error.message));
+          } else {
+            setCodeSent(true);
+            setSuccess('Wir haben dir einen Code geschickt. Schau in dein Postfach.');
+          }
+        } else {
+          const { error } = await verifyLoginCode(email, code);
+          if (error) {
+            setError(getErrorMessage(error.message));
+          }
+        }
       } else if (mode === 'forgot-password') {
         const { error } = await resetPassword(email);
         if (error) {
@@ -65,6 +90,9 @@ export const AuthForm: React.FC = () => {
       'Password should be at least 6 characters': 'Passwort sollte mindestens 6 Zeichen haben',
       'Invalid email': 'Ungültige E-Mail-Adresse',
       'Email rate limit exceeded': 'E-Mail-Limit überschritten. Bitte warte einen Moment.',
+      'Token has expired or is invalid': 'Der Code ist falsch oder abgelaufen. Fordere einfach einen neuen an.',
+      'Signups not allowed for otp': 'Zu dieser E-Mail-Adresse gibt es noch kein Konto.',
+      'Otp signups not allowed': 'Zu dieser E-Mail-Adresse gibt es noch kein Konto.',
     };
     
     return errorMap[message] || message;
@@ -75,14 +103,16 @@ export const AuthForm: React.FC = () => {
       case 'login': return 'Willkommen zurück';
       case 'register': return 'Konto erstellen';
       case 'forgot-password': return 'Passwort zurücksetzen';
+      case 'code': return 'Mit Code anmelden';
     }
   };
 
   const getSubtitle = () => {
     switch (mode) {
-      case 'login': return 'Melde dich in deinem FinanzApp-Konto an';
-      case 'register': return 'Erstelle dein neues FinanzApp-Konto';
+      case 'login': return 'Melde dich bei smartfinanz an';
+      case 'register': return 'Erstelle dein smartfinanz-Konto';
       case 'forgot-password': return 'Gib deine E-Mail-Adresse ein, um dein Passwort zurückzusetzen';
+      case 'code': return codeSent ? 'Gib den Code aus der E-Mail ein' : 'Ohne Passwort: Wir schicken dir einen Code per E-Mail';
     }
   };
 
@@ -92,6 +122,7 @@ export const AuthForm: React.FC = () => {
       case 'login': return 'Anmelden';
       case 'register': return 'Registrieren';
       case 'forgot-password': return 'Reset-Link senden';
+      case 'code': return codeSent ? 'Anmelden' : 'Code senden';
     }
   };
 
@@ -169,13 +200,39 @@ export const AuthForm: React.FC = () => {
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-turquoise-500 focus:border-transparent"
                   placeholder="deine@email.at"
                   required
+                  readOnly={mode === 'code' && codeSent}
+                  autoComplete="email"
                 />
                 <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-white/40" />
               </div>
             </div>
 
             {/* Password - Not for forgot password */}
-            {mode !== 'forgot-password' && (
+            {mode === 'code' && codeSent && (
+              <div>
+                <label className="block text-white/80 text-sm font-medium mb-2">
+                  Code aus der E-Mail
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9 ]*"
+                    maxLength={12}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/[^0-9 ]/g, ''))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 text-white text-xl tracking-[0.4em] placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-turquoise-500 focus:border-transparent"
+                    placeholder="123456"
+                    required
+                    autoFocus
+                  />
+                  <KeyRound className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-white/40" />
+                </div>
+              </div>
+            )}
+
+            {mode !== 'forgot-password' && mode !== 'code' && (
               <div>
                 <label className="block text-white/80 text-sm font-medium mb-2">
                   Passwort
@@ -211,6 +268,7 @@ export const AuthForm: React.FC = () => {
               {mode === 'login' && <LogIn className="w-5 h-5" />}
               {mode === 'register' && <UserPlus className="w-5 h-5" />}
               {mode === 'forgot-password' && <Mail className="w-5 h-5" />}
+              {mode === 'code' && (codeSent ? <LogIn className="w-5 h-5" /> : <KeyRound className="w-5 h-5" />)}
               {getButtonText()}
             </button>
           </form>
@@ -221,7 +279,16 @@ export const AuthForm: React.FC = () => {
               <>
                 <div className="text-center">
                   <button
-                    onClick={() => setMode('forgot-password')}
+                    onClick={() => switchMode('code')}
+                    className="w-full border border-white/15 text-white/90 hover:bg-white/5 text-sm font-medium py-3 rounded-xl transition-colors flex items-center justify-center gap-2"
+                  >
+                    <KeyRound className="w-4 h-4" />
+                    Ohne Passwort: mit Code anmelden
+                  </button>
+                </div>
+                <div className="text-center">
+                  <button
+                    onClick={() => switchMode('forgot-password')}
                     className="text-turquoise-400 hover:text-turquoise-300 text-sm transition-colors"
                   >
                     Passwort vergessen?
@@ -230,7 +297,7 @@ export const AuthForm: React.FC = () => {
                 <div className="text-center">
                   <span className="text-white/60 text-sm">Noch kein Konto? </span>
                   <button
-                    onClick={() => setMode('register')}
+                    onClick={() => switchMode('register')}
                     className="text-turquoise-400 hover:text-turquoise-300 text-sm font-medium transition-colors"
                   >
                     Jetzt registrieren
@@ -243,7 +310,7 @@ export const AuthForm: React.FC = () => {
               <div className="text-center">
                 <span className="text-white/60 text-sm">Bereits ein Konto? </span>
                 <button
-                  onClick={() => setMode('login')}
+                  onClick={() => switchMode('login')}
                   className="text-turquoise-400 hover:text-turquoise-300 text-sm font-medium transition-colors"
                 >
                   Jetzt anmelden
@@ -251,10 +318,19 @@ export const AuthForm: React.FC = () => {
               </div>
             )}
 
-            {mode === 'forgot-password' && (
-              <div className="text-center">
+            {(mode === 'forgot-password' || mode === 'code') && (
+              <div className="text-center space-y-3">
+                {mode === 'code' && codeSent && (
+                  <button
+                    type="button"
+                    onClick={() => { setCodeSent(false); setCode(''); setSuccess(null); }}
+                    className="text-turquoise-400 hover:text-turquoise-300 text-sm transition-colors block mx-auto"
+                  >
+                    Neuen Code anfordern
+                  </button>
+                )}
                 <button
-                  onClick={() => setMode('login')}
+                  onClick={() => switchMode('login')}
                   className="text-turquoise-400 hover:text-turquoise-300 text-sm font-medium transition-colors flex items-center justify-center gap-2 mx-auto"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -264,12 +340,6 @@ export const AuthForm: React.FC = () => {
             )}
           </div>
 
-          {/* Demo Notice */}
-          <div className="mt-8 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl">
-            <p className="text-blue-400 text-xs text-center">
-              <strong>Demo-Hinweis:</strong> Stelle sicher, dass deine Supabase-Konfiguration in der .env-Datei korrekt eingerichtet ist.
-            </p>
-          </div>
         </div>
       </div>
     </div>
