@@ -6,6 +6,7 @@ type LegalDocument = { title: string; sections: Section[] };
 
 export const LEGAL_PUBLICATION_DATE = '28. November 2026';
 const operator = 'Laura Wagner, Klickwerk, Dörfl 30, 3072 Kasten bei Böheimkirchen, Österreich.';
+const privacyContact = <a href="mailto:datenschutz@klickwerk.digital">datenschutz@klickwerk.digital</a>;
 const contact = <a href="mailto:laura@klickwerk.digital">laura@klickwerk.digital</a>;
 
 export const legalDocuments: Record<LegalPageId, LegalDocument> = {
@@ -14,7 +15,7 @@ export const legalDocuments: Record<LegalPageId, LegalDocument> = {
     sections: [
       {
         title: 'Wer für die Datenverarbeitung verantwortlich ist',
-        paragraphs: [operator, <>Bei Datenschutzfragen erreichst du mich unter {contact}. Weitere Angaben findest du im <a href="https://klickwerk.digital/impressum">Klickwerk-Impressum</a>.</>],
+        paragraphs: [operator, <>Bei Datenschutzfragen erreichst du mich unter {privacyContact}. Weitere Angaben findest du im <a href="https://klickwerk.digital/impressum">Klickwerk-Impressum</a>.</>],
       },
       {
         title: 'Welche Daten Financebaby verwendet',
@@ -62,7 +63,7 @@ export const legalDocuments: Record<LegalPageId, LegalDocument> = {
         title: 'Speicherdauer und Löschung',
         paragraphs: [
           'Benutzerkonto und Finanzdaten werden für die Dauer der aktiven Nutzung gespeichert. Entfällt der Zweck oder verlangst du die Löschung, werden die betroffenen Daten gelöscht, soweit keine gesetzlichen Aufbewahrungspflichten oder berechtigten Gründe für eine begrenzte weitere Speicherung entgegenstehen. Eine bloße Abmeldung löscht keine Finanzdaten.',
-          <>Buchungen kannst du in der Erfassungsansicht bearbeiten und löschen, Budgets und Ziele in ihrer jeweiligen Bearbeitungsansicht. Eine vollständige Kontolöschung ist derzeit nicht als Selbstbedienungsfunktion vorhanden. Du kannst die Löschung des Kontos und der zugehörigen Daten bei {contact} anfragen. Gemeinsame Haushaltsdaten werden dabei unter Berücksichtigung der Rechte anderer Haushaltsmitglieder geprüft.</>,
+          <>Buchungen kannst du in der Erfassungsansicht bearbeiten und löschen, Budgets und Ziele in ihrer jeweiligen Bearbeitungsansicht. Eine vollständige Kontolöschung ist derzeit nicht als Selbstbedienungsfunktion vorhanden. Du kannst die Löschung des Kontos und der zugehörigen Daten bei {privacyContact} anfragen. Gemeinsame Haushaltsdaten werden dabei unter Berücksichtigung der Rechte anderer Haushaltsmitglieder geprüft.</>,
           'Gelöschte Datensätze können bis zum Ablauf der jeweiligen Sicherungsfrist in Backups enthalten bleiben. Sicherungen sind nicht für die laufende Nutzung bestimmt. Bei einer Wiederherstellung werden bereits ausgeführte Löschungen erneut berücksichtigt. Technische Protokolle werden so lange gespeichert, wie sie für den sicheren Betrieb und die Aufklärung von Störungen oder Missbrauch erforderlich sind. Für Sicherungen gelten die Aufbewahrungszyklen des eingesetzten Sicherungsverfahrens; nach deren Ablauf werden sie gelöscht oder überschrieben.',
         ],
       },
@@ -70,7 +71,7 @@ export const legalDocuments: Record<LegalPageId, LegalDocument> = {
         title: 'Deine Rechte',
         paragraphs: [
           'Soweit die gesetzlichen Voraussetzungen erfüllt sind, hast du das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Einer Verarbeitung auf Grundlage berechtigter Interessen kannst du aus Gründen widersprechen, die sich aus deiner besonderen Situation ergeben. Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen; die Rechtmäßigkeit der Verarbeitung bis zum Widerruf bleibt unberührt.',
-          <>Für Anfragen nutze bitte {contact}. Du kannst dich auch bei der <a href="https://dsb.gv.at/">österreichischen Datenschutzbehörde</a> beschweren.</>,
+          <>Für Anfragen nutze bitte {privacyContact}. Du kannst dich auch bei der <a href="https://dsb.gv.at/">österreichischen Datenschutzbehörde</a> beschweren.</>,
         ],
       },
     ],

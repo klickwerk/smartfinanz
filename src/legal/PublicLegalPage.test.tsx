@@ -17,6 +17,7 @@ describe('public legal documents', () => {
     const html = renderToStaticMarkup(<PublicLegalEntry pathname={pathname}><ProtectedApp /></PublicLegalEntry>);
     expect(html).toContain(title);
     expect(html).toContain('Laura Wagner');
+    expect(html).toContain(pathname.startsWith('/privacy') ? 'mailto:datenschutz@klickwerk.digital' : 'mailto:laura@klickwerk.digital');
     expect(html).toContain('Stand:');
     expect(html).not.toMatch(/Entwurf|vor Veröffentlichung|zu bestätigen|müssen.*geprüft werden/);
     expect(html).toContain('href="/privacy"');
