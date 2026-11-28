@@ -6,6 +6,7 @@ import { AccountKind, ACCOUNT_LABELS } from '../hooks/useAccounts';
 import { Card, Divider, FieldLabel, Row, Sheet } from '../ui/Glass';
 import { IconLogout } from '../ui/icons';
 import { ConnectClaude } from './ConnectClaude';
+import { BankSection } from './BankSection';
 import { euro, initials, parseEuro } from '../ui/format';
 import { FamilyManagementModal } from '../components/settings/FamilyManagementModal';
 import { CreateFamilyModal } from '../components/settings/CreateFamilyModal';
@@ -79,6 +80,10 @@ export const Profil = () => {
             </div>
           ))}
         </Card>
+      </Section>
+
+      <Section title="Bankkonten">
+        <BankSection />
       </Section>
 
       <Section title="Mit Claude verbinden">

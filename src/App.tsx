@@ -12,6 +12,7 @@ import { Ziele } from './screens/Ziele';
 import { Profil } from './screens/Profil';
 import { Erfassen } from './screens/Erfassen';
 import { Consent } from './screens/Consent';
+import { BankCallback } from './screens/BankCallback';
 import type { Transaction } from './types';
 
 const SignedInApp = () => {
@@ -40,6 +41,10 @@ function App() {
   // OAuth-Zustimmung für verbundene KI-Apps (MCP): erst anmelden, dann zustimmen – die URL bleibt erhalten.
   if (window.location.pathname.startsWith('/oauth/consent')) {
     return <FarbweltProvider>{user ? <Consent /> : <AuthForm />}</FarbweltProvider>;
+  }
+  // Rückkehr von der Bank (Enable Banking leitet mit ?code&state hierher)
+  if (window.location.pathname.startsWith('/bank/callback')) {
+    return <FarbweltProvider>{user ? <BankCallback /> : <AuthForm />}</FarbweltProvider>;
   }
   return <FarbweltProvider>{user ? <SignedInApp /> : <AuthForm />}</FarbweltProvider>;
 }

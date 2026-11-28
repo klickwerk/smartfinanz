@@ -1,9 +1,10 @@
-import { createContext, ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import type { Transaction } from '../types';
 import { useBudgets } from '../hooks/useBudgets';
 import { useTransactions } from '../hooks/useTransactions';
 import { useProjects } from '../hooks/useProjects';
 import { useAccounts } from '../hooks/useAccounts';
+import { useBank } from '../hooks/useBank';
 import { useFamilyMemberships } from '../context/FamilyContext';
 import { transactionService } from '../services/TransactionService';
 import type { ForecastInput } from '../core/forecast';
@@ -18,6 +19,12 @@ const useFinanceData = () => {
   const projectsApi = useProjects();
   const accountsApi = useAccounts();
   const family = useFamilyMemberships();
+  const reloadAfterBank = useCallback(() => {
+    txApi.reload();
+    accountsApi.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const bank = useBank(reloadAfterBank);
   const [person, setPerson] = useState<string>('overall');
 
   const matches = (t: Transaction) => {
@@ -55,6 +62,7 @@ const useFinanceData = () => {
     ...projectsApi,
     tx: txApi,
     accounts: accountsApi,
+    bank,
     family,
     person,
     setPerson,

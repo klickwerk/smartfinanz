@@ -133,9 +133,17 @@ export const useTransactions = (budgets: Budget[]) => {
     }
   };
 
+  /** Neu laden, z. B. nachdem der Bankabgleich Posten als erledigt markiert hat. */
+  const reload = async () => {
+    if (!user?.id) return;
+    await transactionService.fetchTransactions(user.id);
+    triggerUpdate();
+  };
+
   return {
     transactions,
     allTransactions,
+    reload,
     completedGeneratedIds,
     isLoading,
     handleAddTransaction,

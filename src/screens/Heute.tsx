@@ -8,6 +8,7 @@ import { IconCheck, IconChevronRight, IconSparkle } from '../ui/icons';
 import { autonomy } from '../core/forecast';
 import { dayNum, euro, initials, monthShort, parseEuro, todayLabel } from '../ui/format';
 import type { Transaction } from '../types';
+import { BankInbox } from './BankInbox';
 
 export const ItemRow = ({ item, onOpen, onToggle }: {
   item: ForecastItem; onOpen: (t: Transaction) => void; onToggle: (t: Transaction) => void;
@@ -139,6 +140,8 @@ export const Heute = ({ onEdit, goRinge, goProfil }: {
           ))}
         </div>
       </div>
+
+      <BankInbox />
 
       <Card className="rounded-[26px] p-3.5 flex flex-col gap-2">
         <div className="flex items-center gap-2 px-0.5">

@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { supabase } from '../lib/supabaseClient';
+import { useAuth } from '../context/AuthContext';
+
+export interface BankConnection {
+  id: string;
+  aspspName: string;
+  status: 'active' | 'expired' | 'error';
+  validUntil: string | null;
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  createdBy: string;
+}
+
+export interface BankAccount {
+  id: string;
+  connectionId: string;
+  name: string | null;
+  ibanLast4: string | null;
+  currency: string;
+  balance: number | null;
+  includeInKonto: boolean;
+}
+
+export interface BankItem {
+  id: string;
+  bookingDate: string;
+  amount: number;
+  currency: string;
+  counterparty: string | null;
+  remittance: string | null;
+  accountId: string;
+}
+
+export interface Aspsp { name: string; country: string; logo?: string; beta?: boolean; maximum_consent_validity?: number }
+
+const AUTO_SYNC_HOURS = 6;
+
+/** Ruft die Server-Funktion "bank" auf (Schlüssel für Enable Banking liegt nur dort). */
+export async function callBank<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('bank', { body });
+  if (error) {
+    let message = error.message;
+    try {
+      const ctx = (error as { context?: Response }).context;
+      const payload = ctx ? await ctx.json() : null;
+      if (payload?.error === 'not_configured') message = 'not_configured';
+      else if (payload?.error) message = payload.error;
+    } catch { /* Body nicht lesbar */ }
+    throw new Error(message);
+  }
+  return data as T;
+}
+
+export const useBank = (onChanged?: () => void) => {
+  const { user } = useAuth();
+  const [connections, setConnections] = useState<BankConnection[]>([]);
+  const [accounts, setAccounts] = useState<BankAccount[]>([]);
+  const [inbox, setInbox] = useState<BankItem[]>([]);
+  const [syncing, setSyncing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const autoSynced = useRef(false);
+
+  const load = useCallback(async () => {
+    if (!user) return [];
+    const [c, a, t] = await Promise.all([
+      supabase.from('bank_connections').select('*').order('created_at'),
+      supabase.from('bank_accounts').select('*').order('created_at'),
+      supabase.from('bank_transactions').select('id, account_id, booking_date, amount, currency, counterparty, remittance')
+        .eq('review_state', 'new').order('booking_date', { ascending: false }).limit(200),
+    ]);
+    const conns: BankConnection[] = (c.data || []).map((r: any) => ({
+      id: r.id, aspspName: r.aspsp_name, status: r.status, validUntil: r.valid_until,
+      lastSyncedAt: r.last_synced_at, lastError: r.last_error, createdBy: r.created_by,
+    }));
+    setConnections(conns);
+    setAccounts((a.data || []).map((r: any) => ({
+      id: r.id, connectionId: r.connection_id, name: r.name, ibanLast4: r.iban_last4, currency: r.currency || 'EUR',
+      balance: r.balance === null ? null : Number(r.balance), includeInKonto: r.include_in_konto !== false,
+    })));
+    setInbox((t.data || []).map((r: any) => ({
+      id: r.id, accountId: r.account_id, bookingDate: r.booking_date, amount: Number(r.amount), currency: r.currency || 'EUR',
+      counterparty: r.counterparty, remittance: r.remittance,
+    })));
+    return conns;
+  }, [user]);
+
+  const sync = useCallback(async () => {
+    setSyncing(true);
+    setError(null);
+    try {
+      const res = await callBank<{ problems?: string[] }>({ action: 'sync' });
+      if (res.problems?.length) setError('Eine Bank hat nicht geantwortet. Details stehen beim Konto.');
+      onChanged?.();
+    } catch (e) {
+      setError((e as Error).message === 'not_configured' ? 'Die Bankanbindung ist noch nicht eingerichtet.' : (e as Error).message);
+    } finally {
+      await load();
+      setSyncing(false);
+    }
+  }, [load, onChanged]);
+
+  // Beim Öffnen der App nachladen, wenn der letzte Abruf älter als 6 Stunden ist.
+  useEffect(() => {
+    load().then((conns) => {
+      if (autoSynced.current || !user) return;
+      const mine = conns.filter((c) => c.createdBy === user.id && c.status === 'active');
+      const stale = mine.some((c) => !c.lastSyncedAt || Date.now() - Date.parse(c.lastSyncedAt) > AUTO_SYNC_HOURS * 3600_000);
+      if (stale) {
+        autoSynced.current = true;
+        sync();
+      }
+    });
+  }, [load, sync, user]);
+
+  const connect = async (aspsp: Aspsp) => {
+    const res = await callBank<{ url: string }>({
+      action: 'start', aspsp_name: aspsp.name, country: aspsp.country, maximum_consent_validity: aspsp.maximum_consent_validity,
+    });
+    window.location.href = res.url;
+  };
+
+  const disconnect = async (id: string) => {
+    await callBank({ action: 'disconnect', connection_id: id });
+    await load();
+    onChanged?.();
+  };
+
+  const setIncluded = async (id: string, include: boolean) => {
+    await supabase.from('bank_accounts').update({ include_in_konto: include }).eq('id', id);
+    await load();
+  };
+
+  const resolve = async (id: string, state: 'booked' | 'ignored', matchedId?: string) => {
+    setInbox((items) => items.filter((i) => i.id !== id));
+    await supabase.from('bank_transactions').update({ review_state: state, matched_id: matchedId ?? null }).eq('id', id);
+  };
+
+  return { connections, accounts, inbox, syncing, error, sync, connect, disconnect, setIncluded, resolve, reload: load };
+};

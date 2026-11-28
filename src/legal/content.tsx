@@ -38,8 +38,12 @@ export const legalDocuments: Record<LegalPageId, LegalDocument> = {
       {
         title: 'Bankverbindungen',
         paragraphs: [
-          'Im derzeit bereitgestellten Stand ist keine Bankanbindung aktiv. Financebaby ruft keine Kontodaten über Enable Banking ab und führt keine automatischen Bankabrufe aus. Kontostände und Buchungen werden manuell eingetragen. Über Financebaby lassen sich keine Bankzahlungen auslösen.',
-          'Es besteht deshalb derzeit kein Freigabe- oder Trennvorgang für eine Bankverbindung innerhalb der App. Vor einer späteren Aktivierung werden diese Hinweise um die tatsächlich abgerufenen und gespeicherten Daten sowie die Wege für Widerruf, Trennung und Löschung ergänzt.',
+          'Im Profil kannst du freiwillig ein Bankkonto verbinden. Dafür nutzt Financebaby den Kontoinformationsdienst von Enable Banking (Enable Banking Oy, Finnland). Du meldest dich direkt bei deiner Bank an und erteilst dort eine Freigabe nur zum Lesen. Financebaby erhält dein Bank-Passwort nicht und kann keine Zahlungen auslösen.',
+          'Abgerufen und in der Datenbank gespeichert werden: der Name der Bank, die Bezeichnung jedes freigegebenen Kontos, die letzten vier Stellen der IBAN, die Währung, der aktuelle Kontostand sowie die Umsätze der letzten 90 Tage und alle folgenden Umsätze mit Buchungsdatum, Betrag, Währung, Name des Zahlungsempfängers oder Auftraggebers, Verwendungszweck und Buchungsstatus. Außerdem speichert Financebaby eine Kennung der Freigabe, ihr Ablaufdatum und den Zeitpunkt des letzten Abrufs.',
+          'Daten werden abgerufen, wenn du die Freigabe abschließt, wenn du „Jetzt aktualisieren“ antippst und automatisch beim Öffnen der App, wenn der letzte Abruf mehr als sechs Stunden zurückliegt. Die Freigabe gilt höchstens 180 Tage oder kürzer, wenn deine Bank weniger erlaubt. Danach musst du sie neu erteilen. Financebaby gleicht die Umsätze mit deinen geplanten Posten ab und markiert passende Posten als bezahlt. Die Summe der Kontostände in Euro, die du im Profil zum Mitzählen eingeschaltet hast, wird als Kontostand übernommen. Umsätze ohne passenden Posten erscheinen unter „Neu von der Bank“, wo du sie übernehmen oder ignorieren kannst.',
+          'Verbindest du ein Konto in einem gemeinsamen Haushalt, sehen die berechtigten Haushaltsmitglieder die Konten, Kontostände und Umsätze dieser Verbindung. Trennen kann sie nur die Person, die sie eingerichtet hat.',
+          'Du kannst die Verbindung jederzeit im Profil unter „Bankkonten“ trennen. Dabei beendet Financebaby die Freigabe bei Enable Banking und löscht die gespeicherten Konten, Kontostände und abgerufenen Umsätze dieser Verbindung. Posten, die du übernommen hast oder die als bezahlt markiert wurden, bleiben als deine eigenen Einträge erhalten. Ohne Trennung werden die Bankdaten wie deine übrigen Finanzdaten für die Dauer der Nutzung gespeichert. Du kannst die Freigabe auch direkt bei deiner Bank widerrufen.',
+          <>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, da du die Bankanbindung selbst anforderst. Enable Banking verarbeitet die Daten als lizenzierter Kontoinformationsdienst. Mehr dazu findest du in den <a href="https://enablebanking.com/privacy">Datenschutzhinweisen von Enable Banking</a>.</>,
         ],
       },
       {
@@ -56,7 +60,7 @@ export const legalDocuments: Record<LegalPageId, LegalDocument> = {
       {
         title: 'Wer Daten erhält',
         paragraphs: [
-          'Netlify stellt die Website und die Serverfunktion für die optionale Claude-Verbindung bereit. Supabase übernimmt die Datenbank, die Benutzeranmeldung und den Versand der Anmelde-E-Mails. Berechtigte Haushaltsmitglieder erhalten Zugriff auf gemeinsame Daten. Bei einer von dir eingerichteten Claude-Verbindung und bei der Nutzung von „Frag dein Geld“ erhält Anthropic die oben beschriebenen Inhalte. Für Wartung und Support nutze ich Claude von Anthropic ebenfalls (siehe unten).',
+          'Netlify stellt die Website und die Serverfunktion für die optionale Claude-Verbindung bereit. Supabase übernimmt die Datenbank, die Benutzeranmeldung, den Versand der Anmelde-E-Mails und die Serverfunktion für die Bankanbindung. Bei einer von dir verbundenen Bank erhält Enable Banking die für den Abruf nötigen Angaben, und deine Bank übermittelt die Kontodaten über Enable Banking an Financebaby. Berechtigte Haushaltsmitglieder erhalten Zugriff auf gemeinsame Daten. Bei einer von dir eingerichteten Claude-Verbindung und bei der Nutzung von „Frag dein Geld“ erhält Anthropic die oben beschriebenen Inhalte. Für Wartung und Support nutze ich Claude von Anthropic ebenfalls (siehe unten).',
           'Die Datenbank liegt bei Supabase in der Region Frankfurt (EU). Die Serverfunktion für die Claude-Verbindung läuft bei Netlify in den USA, ebenso kann Anthropic Daten in den USA verarbeiten. Für diese Übermittlungen gelten die Vereinbarungen der Anbieter und die datenschutzrechtlichen Voraussetzungen für internationale Datenübermittlungen, insbesondere Standardvertragsklauseln oder ein Angemessenheitsbeschluss. Details findest du in den Datenschutzhinweisen von Netlify, Supabase und Anthropic.',
           'Für Wartung, Fehlerbehebung und Weiterentwicklung greife ich als Betreiberin mit Unterstützung von Claude (Anthropic) über einen administrativen Datenbankzugang auf die Datenbank zu. Dabei können im Einzelfall auch Finanzdaten aus der Anwendung an Anthropic übermittelt werden. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist ein sicherer, funktionsfähiger und weiterentwickelter Betrieb.',
         ],
@@ -98,7 +102,11 @@ export const legalDocuments: Record<LegalPageId, LegalDocument> = {
       },
       {
         title: 'Bankverbindungen',
-        paragraphs: ['Im aktuellen Stand ist keine Bankverbindung aktiv. Kontostände und Buchungen werden manuell erfasst. Es werden keine Bankkonten über Enable Banking abgerufen und keine Bankzahlungen über die App ausgelöst. Für eine später angebotene Bankanbindung werden Funktionsumfang und Bedingungen vor ihrer Aktivierung gesondert beschrieben.'],
+        paragraphs: [
+          'Die Bankanbindung ist freiwillig und liest Kontostände und Umsätze über Enable Banking. Zahlungen lassen sich über Financebaby nicht auslösen. Welche Banken verfügbar sind, hängt von Enable Banking und den Banken ab.',
+          'Der automatische Abgleich mit geplanten Posten ist eine Hilfe und kann sich irren, zum Beispiel bei ähnlichen Beträgen. Prüfe abgehakte Posten und Kontostände bei Bedarf in deinem Online-Banking. Abrufe können durch Störungen bei Bank oder Dienstleister ausfallen oder verzögert sein.',
+          'Du kannst die Verbindung jederzeit im Profil trennen. Die abgerufenen Bankdaten werden dann gelöscht, übernommene Posten bleiben erhalten.',
+        ],
       },
       {
         title: 'Optionale Nutzung mit Claude',
