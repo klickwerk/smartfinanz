@@ -1,0 +1,23 @@
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Öffentliche Supabase-Werte (für den Browser gedacht). Daten schützt die RLS in der Datenbank.
+  VITE_SUPABASE_URL = "https://mnleoicmyvyjmhuoxthi.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable__1Mr1h0xgFmvOQrfbmXz2g_j5XrokNC"
+
+# Single-Page-App: alle Pfade auf index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Robots-Tag = "noindex, nofollow"

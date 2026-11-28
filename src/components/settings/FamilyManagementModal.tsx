@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { X, Shield, Users, Crown, Eye, Edit, Trash2, Plus, ChevronDown, AlertOctagon, Mail, UserPlus, CheckCircle, AlertTriangle, Home, Settings } from 'lucide-react';
+import { X, Users, Crown, Eye, Edit, Trash2, ChevronDown, AlertOctagon, Mail, UserPlus, CheckCircle, AlertTriangle, Home } from 'lucide-react';
 import { ROLE_DISPLAY_INFO } from '../../constants/permissions';
 import { usePermissions } from '../../context/PermissionsContext';
-import { getInitials } from '../../utils/memberUtils';
+
 import { UserRole } from '../../types';
 
 interface FamilyManagementModalProps {
@@ -132,7 +132,7 @@ export const FamilyManagementModal: React.FC<FamilyManagementModalProps> = ({
     setShowRoleDropdown(null);
   };
 
-  const handleRemoveMember = (member) => {
+  const handleRemoveMember = (member: any) => {
     setMemberToConfirmRemoval(member);
     setShowRemoveConfirmation(true);
   };
@@ -523,9 +523,9 @@ export const FamilyManagementModal: React.FC<FamilyManagementModalProps> = ({
                   </div>
                   <div>
                     <p className="text-white font-medium">{memberToConfirmRemoval.name}</p>
-                    <div className={`flex items-center gap-1 px-2 py-0.5 mt-1 rounded-full text-xs font-medium ${ROLE_DISPLAY_INFO[memberToConfirmRemoval.userRole].badge}`}>
+                    <div className={`flex items-center gap-1 px-2 py-0.5 mt-1 rounded-full text-xs font-medium ${ROLE_DISPLAY_INFO[memberToConfirmRemoval.userRole as UserRole].badge}`}>
                       {getRoleIcon(memberToConfirmRemoval.userRole)}
-                      <span>{ROLE_DISPLAY_INFO[memberToConfirmRemoval.userRole].name}</span>
+                      <span>{ROLE_DISPLAY_INFO[memberToConfirmRemoval.userRole as UserRole].name}</span>
                     </div>
                   </div>
                 </div>

@@ -35,7 +35,7 @@ export const FinancialProjects: React.FC<FinancialProjectsProps> = ({
   onMemberChange
 }) => {
   const { user } = useAuth(); // Aktueller Benutzer aus dem AuthContext
-  const { familyMemberships, families } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
+  const { familyMemberships, families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
   const { userFamilyId } = usePermissions();
 
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
@@ -44,44 +44,7 @@ export const FinancialProjects: React.FC<FinancialProjectsProps> = ({
   const [filterStatus, setFilterStatus] = useState<ProjectFilter>('active');
 
   // Erstelle eine Liste der verfügbaren Mitglieder für den Selector
-  const availableMembers = useMemo(() => {
-    const dynamicMembers = familyMemberships.map(fm => ({
-      id: fm.user_id,
-      name: fm.profile?.full_name || 'Unbekannt',
-      avatar: '👤', // Platzhalter, falls kein Avatar in Profilen
-      color: 'from-gray-500 to-gray-400', // Platzhalter Farbe
-      role: fm.role,
-      userRole: fm.role // Oder eine Mapping-Funktion
-    }));
 
-    // Füge 'overall' und 'house' (falls in DB vorhanden) hinzu
-    const specialMembers = [];
-
-    // 'Gesamt' Ansicht
-    specialMembers.push({
-      id: 'overall',
-      name: 'Gesamt',
-      avatar: '👨‍👩‍👧‍👦',
-      color: 'from-turquoise-500 to-turquoise-400',
-      role: 'Gesamtansicht',
-      userRole: 'admin'
-    });
-
-    // 'Haushalt' Ansicht - nur wenn es eine entsprechende Familie in der DB gibt
-    const householdFamily = families.find(f => f.name === 'Haushalt');
-    if (householdFamily) {
-      specialMembers.push({
-        id: householdFamily.id, // WICHTIG: Die tatsächliche ID der "Haushalt"-Familie aus der DB
-        name: 'Haushalt',
-        avatar: '🏠',
-        color: 'from-orange-500 to-orange-400',
-        role: 'Unser Haushalt',
-        userRole: 'admin'
-      });
-    }
-
-    return [...specialMembers, ...dynamicMembers];
-  }, [familyMemberships, families]);
 
   // Filter projects based on selected family member/family
   const memberFilteredProjects = useMemo(() => {
@@ -95,7 +58,7 @@ export const FinancialProjects: React.FC<FinancialProjectsProps> = ({
     if (!memberOrFamily) return projects; // Fallback, sollte nicht passieren
 
     // Wenn es sich um die "Haushalt"-Familie handelt (anhand ihrer DB-ID)
-    if (memberOrFamily.id === families.find(f => f.name === 'Haushalt')?.id) {
+    if (memberOrFamily.id === householdFamily?.id) {
       // Annahme: Projekte haben eine familyId Spalte
       return projects.filter(project => project.familyId === memberOrFamily.id);
     }
@@ -104,7 +67,7 @@ export const FinancialProjects: React.FC<FinancialProjectsProps> = ({
     // Annahme: project.participants enthält Objekte mit user_id
     return projects.filter(project => 
       project.participants.some(participant => 
-        participant.user_id === selectedMemberId // Annahme: participant.user_id ist die user_id
+        participant.id === selectedMemberId // Annahme: participant.user_id ist die user_id
       )
     );
   }, [projects, selectedMemberId, availableMembers, families]);
@@ -171,7 +134,6 @@ export const FinancialProjects: React.FC<FinancialProjectsProps> = ({
   
   // Generate subtitle based on selected member (dynamisch)
   const getSubtitle = () => {
-    const householdFamily = families.find(f => f.name === 'Haushalt'); // Finde die Haushalt-Familie dynamisch
     switch (selectedMemberId) {
       case 'overall':
         return 'Alle Familien-Sparziele verwalten';
@@ -225,7 +187,6 @@ export const FinancialProjects: React.FC<FinancialProjectsProps> = ({
   };
 
   const getEmptyStateMessage = () => {
-    const householdFamily = families.find(f => f.name === 'Haushalt');
     const memberContext = selectedMemberId === 'overall' ? '' : 
                           selectedMemberId === householdFamily?.id ? ' für den Haushalt' :
                           selectedMemberId === user?.id ? ' für dich' :

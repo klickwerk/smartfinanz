@@ -29,7 +29,7 @@ export const Budgets: React.FC<BudgetsProps> = ({
   onOpenBudgetModal
 }) => {
   const { user } = useAuth(); // Aktueller Benutzer
-  const { familyMemberships, families } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
+  const { familyMemberships, families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
 
   const [isAddSpentModalOpen, setIsAddSpentModalOpen] = useState(false);
   const [selectedBudgetForSpending, setSelectedBudgetForSpending] = useState<Budget | undefined>();
@@ -37,44 +37,7 @@ export const Budgets: React.FC<BudgetsProps> = ({
   const { displayCurrency } = useCurrency();
 
   // Erstelle eine Liste der verfügbaren Mitglieder für den Selector
-  const availableMembers = useMemo(() => {
-    const dynamicMembers = familyMemberships.map(fm => ({
-      id: fm.user_id,
-      name: fm.profile?.full_name || 'Unbekannt',
-      avatar: '👤', // Platzhalter, falls kein Avatar in Profilen
-      color: 'from-gray-500 to-gray-400', // Platzhalter Farbe
-      role: fm.role,
-      userRole: fm.role // Oder eine Mapping-Funktion
-    }));
 
-    // Füge 'overall' und 'house' (falls in DB vorhanden) hinzu
-    const specialMembers = [];
-
-    // 'Gesamt' Ansicht
-    specialMembers.push({
-      id: 'overall',
-      name: 'Gesamt',
-      avatar: '👨‍👩‍👧‍👦',
-      color: 'from-turquoise-500 to-turquoise-400',
-      role: 'Gesamtansicht',
-      userRole: 'admin'
-    });
-
-    // 'Haushalt' Ansicht - nur wenn es eine entsprechende Familie in der DB gibt
-    const householdFamily = families.find(f => f.name === 'Haushalt');
-    if (householdFamily) {
-      specialMembers.push({
-        id: householdFamily.id, // WICHTIG: Die tatsächliche ID der "Haushalt"-Familie aus der DB
-        name: 'Haushalt',
-        avatar: '🏠',
-        color: 'from-orange-500 to-orange-400',
-        role: 'Unser Haushalt',
-        userRole: 'admin'
-      });
-    }
-
-    return [...specialMembers, ...dynamicMembers];
-  }, [familyMemberships, families]);
 
   // Filter budgets based on selected family member/family
   const filteredBudgets = useMemo(() => {

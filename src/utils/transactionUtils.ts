@@ -1,4 +1,4 @@
-import { Transaction, YearlyData, Budget, FinancialProject, GroupedYearlyTransaction } from '../types';
+import { Transaction, YearlyData, FinancialProject, GroupedYearlyTransaction } from '../types';
 import { transactionService } from '../services/TransactionService';
 
 /**

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { PlanningBoard } from './components/planung/PlanningBoard';
 import { FinancialProjects } from './components/projects/FinancialProjects';
@@ -9,7 +9,7 @@ import { BudgetForm } from './components/budgets/BudgetForm';
 import { BottomNavigation } from './components/navigation/BottomNavigation';
 import { AuthForm } from './components/auth/AuthForm';
 import { LoadingScreen } from './components/auth/LoadingScreen';
-import { FAMILY_MEMBERS, getMemberNameById } from './constants/familyMembers';
+import { getMemberNameById } from './constants/familyMembers';
 import { useTheme } from './context/ThemeContext';
 import { useDefaultView } from './context/DefaultViewContext';
 import { useAuth } from './context/AuthContext';
@@ -19,6 +19,7 @@ import { useBudgets } from './hooks/useBudgets';
 import { useProjects } from './hooks/useProjects';
 import { useModals } from './hooks/useModals';
 import { useModalScrollLock } from './hooks/useModalScrollLock';
+import type { Transaction, Budget } from './types';
 
 interface TransactionPreset {
   type?: 'income' | 'expense';

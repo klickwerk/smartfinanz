@@ -10,7 +10,9 @@ import { Transaction } from '../types';
  * @param formData - Die zu validierenden Formulardaten
  * @returns Ein Array von Fehlermeldungen oder ein leeres Array, wenn die Validierung erfolgreich ist
  */
-export function validateTransactionForm(formData: Partial<Transaction>): string[] {
+export function validateTransactionForm(
+  formData: Omit<Partial<Transaction>, 'amount'> & { amount?: number | string },
+): string[] {
   const errors: string[] = [];
 
   // Titel validieren

@@ -61,7 +61,7 @@ export const DefaultViewSelectorModal: React.FC<DefaultViewSelectorModalProps> =
     onClose();
   };
 
-  const ViewItem: React.FC<{ tab: typeof NAVIGATION_TABS[0] }> = ({ tab }) => (
+  const ViewItem: React.FC<{ tab: (typeof NAVIGATION_TABS)[number] }> = ({ tab }) => (
     <button
       onClick={() => handleViewSelect(tab.id)}
       className={`w-full flex items-center justify-between p-4 rounded-xl transition-all duration-200 hover:bg-white/10 ${

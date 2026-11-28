@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, PlusCircle, Euro } from 'lucide-react';
+import { X, PlusCircle } from 'lucide-react';
 import { PLACEHOLDERS } from '../../constants/ui';
 import { useCurrency } from '../../context/CurrencyContext';
 import { formatCurrency } from '../../utils/formatUtils';

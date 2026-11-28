@@ -76,8 +76,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     const transaction: Omit<Transaction, 'id'> = {
       ...formData,
       amount: formData.type === 'expense' ? -Math.abs(Number(formData.amount)) : Math.abs(Number(formData.amount)),
-      created_by: user?.id || '',
-      family_id: userFamilyId || null,
+      createdBy: user?.id || '',
+      familyId: userFamilyId || null,
     };
 
     onSubmit(transaction);

@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { UserRole, Permission } from '../types';
 import { initialFamilyMembers, FamilyMember } from '../constants/familyMembers';
-import { getPermissionsForRole, hasPermission } from '../constants/permissions';
-import { getColorForMember, getInitials, getNameFromEmail } from '../utils/memberUtils';
+import { hasPermission } from '../constants/permissions';
+import { getColorForMember, getInitials } from '../utils/memberUtils';
 import { useAuth } from './AuthContext';
 import { supabase } from '../lib/supabaseClient';
 import { familyService, CreateFamilyResult } from '../services/FamilyService';
@@ -177,7 +177,7 @@ export const PermissionsProvider: React.FC<PermissionsProviderProps> = ({ childr
               // Find the profile for this member
               const profile = memberProfiles.find(p => p.id === member.user_id);
               const name = profile?.full_name || `Mitglied ${index + 1}`;
-              const initials = name.split(' ').map(n => n.charAt(0)).join('').toUpperCase().slice(0, 2);
+              const initials = name.split(' ').map((n: string) => n.charAt(0)).join('').toUpperCase().slice(0, 2);
 
               // Determine if this is the current user
               const isCurrentUser = member.user_id === user.id;

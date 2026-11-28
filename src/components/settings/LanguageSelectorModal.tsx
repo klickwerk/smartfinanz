@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Globe, Check, Languages } from 'lucide-react';
-import { AVAILABLE_LANGUAGES, LanguageOption, getLanguageDisplayName } from '../../constants/languages';
+import { AVAILABLE_LANGUAGES, LanguageOption } from '../../constants/languages';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTranslation } from '../../i18n';
 

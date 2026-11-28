@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Calendar, TrendingUp, TrendingDown, Users, Repeat, Clock, AlertCircle, CheckCircle2, Plus, Wallet, PiggyBank, Search, X, Undo } from 'lucide-react';
+import { Calendar, TrendingUp, TrendingDown, Users, Repeat, Clock, AlertCircle, CheckCircle2, Plus, PiggyBank, Search, X, Undo } from 'lucide-react';
 import { GlassCard } from '../common/GlassCard';
 import { CompleteTransactionModal } from './CompleteTransactionModal';
 import { getCurrentDateInfo } from '../../utils/dateUtils';
@@ -46,7 +46,7 @@ export const PlanningBoard: React.FC<PlanningBoardProps> = ({
   onMemberChange
 }) => {
   const { user } = useAuth(); // Aktueller Benutzer aus dem AuthContext
-  const { familyMemberships, families } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
+  const { familyMemberships, families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
 
   const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string>('');
@@ -60,44 +60,7 @@ export const PlanningBoard: React.FC<PlanningBoardProps> = ({
   const { currentYear, currentMonth, nextMonth, nextMonthYear } = getCurrentDateInfo();
 
   // Erstelle eine Liste der verfügbaren Mitglieder für den Selector
-  const availableMembers = useMemo(() => {
-    const dynamicMembers = familyMemberships.map(fm => ({
-      id: fm.user_id,
-      name: fm.profile?.full_name || 'Unbekannt',
-      avatar: '👤', // Platzhalter, falls kein Avatar in Profilen
-      color: 'from-gray-500 to-gray-400', // Platzhalter Farbe
-      role: fm.role,
-      userRole: fm.role // Oder eine Mapping-Funktion
-    }));
 
-    // Füge 'overall' und 'house' (falls in DB vorhanden) hinzu
-    const specialMembers = [];
-
-    // 'Gesamt' Ansicht
-    specialMembers.push({
-      id: 'overall',
-      name: 'Gesamt',
-      avatar: '👨‍👩‍👧‍👦',
-      color: 'from-turquoise-500 to-turquoise-400',
-      role: 'Gesamtansicht',
-      userRole: 'admin'
-    });
-
-    // 'Haushalt' Ansicht - nur wenn es eine entsprechende Familie in der DB gibt
-    const householdFamily = families.find(f => f.name === 'Haushalt');
-    if (householdFamily) {
-      specialMembers.push({
-        id: householdFamily.id, // WICHTIG: Die tatsächliche ID der "Haushalt"-Familie aus der DB
-        name: 'Haushalt',
-        avatar: '🏠',
-        color: 'from-orange-500 to-orange-400',
-        role: 'Unser Haushalt',
-        userRole: 'admin'
-      });
-    }
-
-    return [...specialMembers, ...dynamicMembers];
-  }, [familyMemberships, families]);
 
   // Define selectedMember based on selectedMemberId (dynamisch)
   const selectedMember = useMemo(() => {
@@ -114,7 +77,7 @@ export const PlanningBoard: React.FC<PlanningBoardProps> = ({
 
       if (memberOrFamily) {
         // If 'Haushalt' family is selected (by its DB ID)
-        if (memberOrFamily.id === families.find(f => f.name === 'Haushalt')?.id) {
+        if (memberOrFamily.id === householdFamily?.id) {
           filtered = filtered.filter(transaction => transaction.familyId === memberOrFamily.id);
         } 
         // If a specific user (family member) is selected
@@ -259,7 +222,6 @@ export const PlanningBoard: React.FC<PlanningBoardProps> = ({
 
   // Generate subtitle based on selected member (dynamisch)
   const getSubtitle = () => {
-    const householdFamily = families.find(f => f.name === 'Haushalt'); // Finde die Haushalt-Familie dynamisch
     switch (selectedMemberId) {
       case 'overall':
         return 'Deine zentrale Arbeitsfläche für Familienfinanzen';
@@ -623,8 +585,6 @@ export const PlanningBoard: React.FC<PlanningBoardProps> = ({
       </div>
     </div>
   );
-
-  const householdFamily = families.find(f => f.name === 'Haushalt'); // Finde die Haushalt-Familie dynamisch
 
   return (
     <div className="space-y-8 pb-24">

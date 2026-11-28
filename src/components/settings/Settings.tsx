@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
-import { User, Bell, Shield, Palette, Globe, HelpCircle, Users, Home, DollarSign, Languages, Lock, Database, Smartphone, LogOut } from 'lucide-react';
+import { User, Bell, Palette, HelpCircle, Users, Home, DollarSign, Languages, Lock, Database, Smartphone, LogOut } from 'lucide-react';
 import { GlassCard } from '../common/GlassCard';
+import type { LucideIcon } from 'lucide-react';
+
+interface SettingsItem {
+  icon: LucideIcon;
+  label: string;
+  value: string | null;
+  action?: (() => void) | null;
+  isDestructive?: boolean;
+}
 import { CurrencySelectorModal } from './CurrencySelectorModal';
 import { LanguageSelectorModal } from './LanguageSelectorModal';
 import { ThemeSelectorModal } from './ThemeSelectorModal';
@@ -77,7 +86,7 @@ export const Settings: React.FC = () => {
     }
   };
 
-  const settingsGroups = [
+  const settingsGroups: { title: string; items: SettingsItem[] }[] = [
     {
       title: t('settings.groups.profile'),
       items: [

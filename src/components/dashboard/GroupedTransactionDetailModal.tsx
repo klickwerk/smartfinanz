@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Calendar, Users, Repeat, Euro, TrendingUp, TrendingDown, PiggyBank } from 'lucide-react';
+import { X, Calendar, Users, TrendingUp, TrendingDown, PiggyBank } from 'lucide-react';
 import { GroupedYearlyTransaction } from '../../types';
 import { useCurrency } from '../../context/CurrencyContext';
 import { formatCurrency } from '../../utils/formatUtils';

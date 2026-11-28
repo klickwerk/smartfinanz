@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BarChart3, Target, Calendar, Users, Repeat, PiggyBank, TrendingUp, TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { BarChart3, Target, Calendar, Repeat, PiggyBank, TrendingUp, TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
 import { GlassCard } from '../common/GlassCard';
 import { GroupedTransactionDetailModal } from './GroupedTransactionDetailModal';
 import { YearlyData, FinancialProject, GroupedYearlyTransaction } from '../../types';

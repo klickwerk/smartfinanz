@@ -1,4 +1,4 @@
-import { FinancialProject, ProjectHistoryEntry } from '../types';
+import { FinancialProject } from '../types';
 import { supabase } from '../lib/supabaseClient';
 import { FAMILY_MEMBERS } from '../constants/familyMembers';
 

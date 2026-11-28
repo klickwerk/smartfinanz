@@ -26,7 +26,7 @@ export const BudgetForm: React.FC<BudgetFormProps> = ({
   selectedMemberId // Wird verwendet, um das Formular vorab auszufüllen
 }) => {
   const { user } = useAuth(); // Den angemeldeten Benutzer aus dem AuthContext holen
-  const { familyMemberships, families } = useFamilyMemberships(); // Dynamische Familienmitgliedschaften und Familien laden
+  const { familyMemberships, householdFamily } = useFamilyMemberships(); // Dynamische Familienmitgliedschaften und Familien laden
 
   // Erstelle eine Liste der verfügbaren Familienmitglieder für das Dropdown
   // Dies sollte die Namen der Familienmitglieder aus der Datenbank enthalten
@@ -37,7 +37,6 @@ export const BudgetForm: React.FC<BudgetFormProps> = ({
 
   // Füge die "Haushalt"-Option hinzu, wenn sie als spezielle Familie in der DB existiert
   // Finde die ID der "Haushalt"-Familie, falls sie existiert
-  const householdFamily = families.find(f => f.name === 'Haushalt'); // Annahme: Es gibt eine Familie namens 'Haushalt' in der DB
 
   // Pre-fill assignedTo based on selectedMemberId or editBudget
   const getDefaultAssignedTo = () => {
@@ -91,7 +90,7 @@ export const BudgetForm: React.FC<BudgetFormProps> = ({
 
     // Wenn assignedTo eine Familien-ID ist (z.B. 'Haushalt'-Familie)
     if (formData.assignedTo === householdFamily?.id) { // Prüfen, ob es die ID der Haushalt-Familie ist
-        targetFamilyId = householdFamily.id;
+        targetFamilyId = householdFamily!.id;
         // createdBy bleibt der aktuelle Benutzer
     } else {
         // Wenn assignedTo eine user_id ist, dann gehört das Budget zu diesem Benutzer
@@ -110,7 +109,7 @@ export const BudgetForm: React.FC<BudgetFormProps> = ({
       spentAmount: Number(formData.spentAmount),
       // Diese Werte MÜSSEN dynamisch sein!
       familyId: targetFamilyId, // Muss aus dem Kontext oder der Auswahl kommen
-      createdBy: targetCreatedBy // Muss aus dem AuthContext kommen
+      createdBy: targetCreatedBy ?? undefined // Muss aus dem AuthContext kommen
     };
 
     onSubmit(budget);

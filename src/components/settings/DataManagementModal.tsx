@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Database, Download, Trash2, FileText, Shield, AlertTriangle, CheckCircle } from 'lucide-react';
+import { X, Database, Download, Trash2, FileText, Shield, AlertTriangle } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 
 interface DataManagementModalProps {

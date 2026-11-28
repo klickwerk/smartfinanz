@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Target, Calendar, Users, Palette, Trash2, Euro } from 'lucide-react';
+import { X, Target, Calendar, Trash2, Euro } from 'lucide-react';
 import { FinancialProject } from '../../types';
 import { PLACEHOLDERS } from '../../constants/ui';
 import { PROJECT_CATEGORIES, PROJECT_STATUS_OPTIONS, CURRENCY_OPTIONS } from '../../constants/options';
@@ -11,7 +11,7 @@ interface ProjectFormProps {
   onDelete?: (projectId: string) => void;
   editProject?: FinancialProject;
   currentUserId?: string;
-  userFamilyId?: string;
+  userFamilyId?: string | null;
 }
 
 export const ProjectForm: React.FC<ProjectFormProps> = ({ 
@@ -39,6 +39,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({
     e.preventDefault();
     
     const project: Omit<FinancialProject, 'id'> = {
+      history: editProject?.history || [],
       ...formData,
       targetAmount: Number(formData.targetAmount),
       currentAmount: Number(formData.currentAmount),

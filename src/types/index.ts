@@ -11,7 +11,7 @@ export interface Transaction {
   tags?: string[];
   assignedTo?: string; // User who created/is responsible for this transaction
   createdBy?: string; // User ID who created this transaction
-  familyId?: string; // Family/group this transaction belongs to
+  familyId?: string | null; // Family/group this transaction belongs to
   recurrence?: 'none' | 'monthly' | 'quarterly' | 'yearly'; // New: Recurrence pattern
   completedDate?: string; // New: Date when transaction was marked as completed
   generatedFrom?: string; // New: ID of the original transaction if this is a generated recurring transaction
@@ -29,7 +29,7 @@ export interface Budget {
   endDate: string;
   recurrence: 'monthly' | 'quarterly' | 'yearly';
   assignedTo?: string;
-  familyId?: string;
+  familyId?: string | null;
   createdBy?: string;
   color: string;
   description?: string;
@@ -57,7 +57,7 @@ export interface FinancialProject {
   status: 'active' | 'completed' | 'paused';
   category: string;
   currency: string; // Changed from fixed union to string to support all currencies
-  familyId?: string; // Family/group this project belongs to
+  familyId?: string | null; // Family/group this project belongs to
   createdBy?: string; // User ID who created this project
   history: ProjectHistoryEntry[]; // New: History of all contributions and changes
 }
@@ -111,7 +111,7 @@ export interface User {
   email: string;
   name?: string;
   avatar?: string;
-  familyId?: string;
+  familyId?: string | null;
   role: UserRole; // New: User role for permissions
 }
 

@@ -9,6 +9,7 @@ interface FamilyMemberSelectorProps {
     name: string;
     avatar: string;
     color: string;
+    role?: string;
   }>;
   className?: string;
 }

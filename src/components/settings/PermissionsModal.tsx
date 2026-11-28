@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Shield, Users, Crown, Eye, Edit, Trash2, Plus, ChevronDown, AlertTriangle } from 'lucide-react';
+import { X, Shield, Users, Crown, Eye, Edit, Trash2, Plus, AlertTriangle } from 'lucide-react';
 import { ROLE_DISPLAY_INFO } from '../../constants/permissions';
 import { usePermissions } from '../../context/PermissionsContext';
 import { UserRole } from '../../types';
@@ -371,7 +371,7 @@ export const PermissionsModal: React.FC<PermissionsModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-white/60 text-sm">Neue Rolle:</span>
                   <div className={`flex items-center gap-1 px-2 py-1 rounded-full ${newRoleInfo.badge}`}>
-                    {getRoleIcon(newRoleToConfirm)}
+                    {newRoleToConfirm && getRoleIcon(newRoleToConfirm)}
                     <span className="text-xs font-medium">{newRoleInfo.name}</span>
                   </div>
                 </div>
