@@ -31,7 +31,7 @@ import { useTranslation } from '../../i18n';
 import { formatCurrency } from '../../utils/formatUtils';
 import { getLanguageDisplayName } from '../../constants/languages';
 import { ROLE_DISPLAY_INFO } from '../../constants/permissions';
-import { mockProjects } from '../../data/mockData';
+import { projectService } from '../../services/ProjectService';
 
 export const Settings: React.FC = () => {
   const [isCurrencyModalOpen, setIsCurrencyModalOpen] = useState(false);
@@ -55,7 +55,7 @@ export const Settings: React.FC = () => {
   const { t } = useTranslation();
 
   // Calculate total wealth from projects and add some additional assets
-  const totalProjectValue = mockProjects.reduce((sum, project) => sum + project.currentAmount, 0);
+  const totalProjectValue = projectService.getProjects().reduce((sum, project) => sum + project.currentAmount, 0);
   const additionalAssets = 0; // No mock data
   const totalWealth = totalProjectValue + additionalAssets;
 

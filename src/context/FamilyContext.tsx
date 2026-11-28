@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from './AuthContext';
 
 export interface FamilyRecord {
   id: string;
@@ -43,10 +43,10 @@ export const OVERALL_OPTION: MemberOption = {
 };
 
 /**
- * Loads the signed-in user's family (household), its members and their profiles.
+ * Loads the signed-in user's family (household), its members and their profiles – once per login.
  * Single source for the household logic that used to be copied into four components.
  */
-export const useFamilyMemberships = () => {
+const useFamilyData = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [families, setFamilies] = useState<FamilyRecord[]>([]);
@@ -156,4 +156,18 @@ export const useFamilyMemberships = () => {
   }, [familyMemberships, householdFamily, userFamilyId]);
 
   return { familyMemberships, families, householdFamily, availableMembers, userFamilyId, loading, error };
+};
+
+type FamilyContextValue = ReturnType<typeof useFamilyData>;
+
+const FamilyContext = createContext<FamilyContextValue | undefined>(undefined);
+
+export const FamilyProvider = ({ children }: { children: ReactNode }) => (
+  <FamilyContext.Provider value={useFamilyData()}>{children}</FamilyContext.Provider>
+);
+
+export const useFamilyMemberships = (): FamilyContextValue => {
+  const context = useContext(FamilyContext);
+  if (!context) throw new Error('useFamilyMemberships must be used within a FamilyProvider');
+  return context;
 };

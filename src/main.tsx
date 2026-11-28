@@ -7,6 +7,7 @@ import { LanguageProvider } from './context/LanguageContext.tsx';
 import { ThemeProvider } from './context/ThemeContext.tsx';
 import { DefaultViewProvider } from './context/DefaultViewContext.tsx';
 import { PermissionsProvider } from './context/PermissionsContext.tsx';
+import { FamilyProvider } from './context/FamilyContext.tsx';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
@@ -16,9 +17,11 @@ createRoot(document.getElementById('root')!).render(
         <CurrencyProvider>
           <ThemeProvider>
             <AuthProvider>
-              <PermissionsProvider>
-                <App />
-              </PermissionsProvider>
+              <FamilyProvider>
+                <PermissionsProvider>
+                  <App />
+                </PermissionsProvider>
+              </FamilyProvider>
             </AuthProvider>
           </ThemeProvider>
         </CurrencyProvider>

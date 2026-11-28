@@ -1,5 +1,7 @@
 # smartfinanz – Code-Inventur (Stand 28.11.2026)
 
+> **Update 28.11.2026 – erledigt:** Toter Code entfernt (Abschnitt 3, außer `constants/familyMembers.ts`, das noch der `PermissionsContext` nutzt; DB-Typen folgen mit dem Redesign). F1 (Erledigt-Status wird in `occurrence_completions` gespeichert), F2 (Vorzeichen-Regel in DB + `signedAmount()`), F3 (Familie lädt einmal über `FamilyProvider`; Zusammenlegung mit `PermissionsContext` folgt beim Familien-Umbau), F4 (Services verlassen sich auf RLS), F5 (Namen aus Profilen). Zusätzlich: Personen-Filter auf der Startseite (filterte nach Namen statt IDs), Summe „Überfällig“ (Gehalt zählte als Ausgabe), dauerhaft sichtbares Fake-Erfolgsbanner bei Sparzielen, wiederkehrende Termine verschwanden am Fälligkeitstag (jetzt ab Vormonat sichtbar). Wiederholungslogik in `services/recurrence.ts` mit Tests (`npm test`).
+
 Basis: Branch `main` nach Relaunch Phase 1 (≈ 13.900 Zeilen in `src/`).
 
 ## 1. Echte Funktionsfehler (zuerst beheben)

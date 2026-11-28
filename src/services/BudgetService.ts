@@ -18,12 +18,11 @@ export class BudgetService {
   }
 
   // Supabase data fetching
-  async fetchBudgets(userId: string): Promise<Budget[]> {
+  async fetchBudgets(_userId: string): Promise<Budget[]> {
     try {
       const { data, error } = await supabase
         .from('budgets')
         .select('*')
-        .eq('created_by', userId)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -112,7 +111,7 @@ export class BudgetService {
     }
   }
 
-  async updateBudget(budgetId: string, updatedBudget: Omit<Budget, 'id'>, userId: string): Promise<boolean> {
+  async updateBudget(budgetId: string, updatedBudget: Omit<Budget, 'id'>, _userId: string): Promise<boolean> {
     try {
       const updateData = {
         name: updatedBudget.name?.trim(),
@@ -132,8 +131,7 @@ export class BudgetService {
       const { error } = await supabase
         .from('budgets')
         .update(updateData)
-        .eq('id', budgetId)
-        .eq('created_by', userId); // Ensure user can only update their own budgets
+        .eq('id', budgetId);
 
       if (error) {
         console.error('Error updating budget:', error);
@@ -153,13 +151,12 @@ export class BudgetService {
     }
   }
 
-  async deleteBudget(budgetId: string, userId: string): Promise<boolean> {
+  async deleteBudget(budgetId: string, _userId: string): Promise<boolean> {
     try {
       const { error } = await supabase
         .from('budgets')
         .delete()
-        .eq('id', budgetId)
-        .eq('created_by', userId); // Ensure user can only delete their own budgets
+        .eq('id', budgetId);
 
       if (error) {
         console.error('Error deleting budget:', error);

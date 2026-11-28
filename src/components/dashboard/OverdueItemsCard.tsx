@@ -11,7 +11,10 @@ interface OverdueItemsCardProps {
 
 export const OverdueItemsCard: React.FC<OverdueItemsCardProps> = ({ overdueTransactions }) => {
   const { displayCurrency } = useCurrency();
-  const totalOverdue = overdueTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+  // Einnahmen zählen positiv, Ausgaben negativ (Beträge sind bereits vorzeichenrichtig gespeichert)
+  const overdueIncome = overdueTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + Math.abs(t.amount), 0);
+  const overdueExpenses = overdueTransactions.filter(t => t.type !== 'income').reduce((sum, t) => sum + Math.abs(t.amount), 0);
+  const netOverdue = overdueIncome - overdueExpenses;
 
   return (
     <GlassCard className="border-red-500/20 bg-red-500/5">
@@ -26,8 +29,13 @@ export const OverdueItemsCard: React.FC<OverdueItemsCardProps> = ({ overdueTrans
           </div>
         </div>
         <div className="text-right">
-          <p className="text-red-400 font-bold text-xl">-{formatCurrency(totalOverdue, displayCurrency.value)}</p>
-          <p className="text-white/60 text-sm">Gesamt</p>
+          <p className={`font-bold text-xl ${netOverdue >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+            {netOverdue >= 0 ? '+' : '-'}{formatCurrency(Math.abs(netOverdue), displayCurrency.value)}
+          </p>
+          <p className="text-white/60 text-xs">
+            {overdueIncome > 0 && `+${formatCurrency(overdueIncome, displayCurrency.value)} offen · `}
+            -{formatCurrency(overdueExpenses, displayCurrency.value)} zu zahlen
+          </p>
         </div>
       </div>
       
@@ -42,7 +50,9 @@ export const OverdueItemsCard: React.FC<OverdueItemsCardProps> = ({ overdueTrans
               </div>
             </div>
             <div className="text-right">
-              <p className="text-red-400 font-semibold">{formatCurrency(Math.abs(transaction.amount), displayCurrency.value)}</p>
+              <p className={`font-semibold ${transaction.type === 'income' ? 'text-green-400' : 'text-red-400'}`}>
+                {transaction.type === 'income' ? '+' : '-'}{formatCurrency(Math.abs(transaction.amount), displayCurrency.value)}
+              </p>
               <p className="text-white/60 text-xs">{new Date(transaction.date).toLocaleDateString('de-AT')}</p>
             </div>
           </div>

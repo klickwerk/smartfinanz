@@ -1,6 +1,5 @@
 import { FinancialProject } from '../types';
 import { supabase } from '../lib/supabaseClient';
-import { FAMILY_MEMBERS } from '../constants/familyMembers';
 
 /**
  * Service class for managing project-related business logic
@@ -18,8 +17,20 @@ export class ProjectService {
     return [...this.projects];
   }
 
+  // Namen zu User-IDs aus den Profilen holen (sichtbar sind eigene + Familienmitglieder)
+  private async fetchProfileNames(userIds: string[]): Promise<Map<string, string>> {
+    const ids = [...new Set(userIds.filter(Boolean))];
+    if (ids.length === 0) return new Map();
+    const { data, error } = await supabase.from('profiles').select('id, full_name, email').in('id', ids);
+    if (error) {
+      console.error('Error fetching profile names:', error);
+      return new Map();
+    }
+    return new Map((data || []).map((p: any) => [p.id, p.full_name || p.email?.split('@')[0] || 'Unbekannt']));
+  }
+
   // Supabase data fetching
-  async fetchProjects(userId: string): Promise<FinancialProject[]> {
+  async fetchProjects(_userId: string): Promise<FinancialProject[]> {
     try {
       const { data, error } = await supabase
         .from('projects')
@@ -28,13 +39,16 @@ export class ProjectService {
           project_participants(*),
           project_history(*)
         `)
-        .eq('created_by', userId)
         .order('created_at', { ascending: false });
 
       if (error) {
         console.error('Error fetching projects:', error);
         return [];
       }
+
+      const names = await this.fetchProfileNames(
+        (data || []).flatMap((row: any) => (row.project_participants || []).map((p: any) => p.user_id)),
+      );
 
       // Transform Supabase data to our FinancialProject type
       const projects: FinancialProject[] = (data || []).map(row => ({
@@ -51,8 +65,8 @@ export class ProjectService {
         createdBy: row.created_by,
         participants: (row.project_participants || []).map((p: any) => ({
           id: p.user_id,
-          name: p.user_id, // This would need to be resolved from user data
-          avatar: p.user_id.substring(0, 2).toUpperCase(),
+          name: names.get(p.user_id) || 'Unbekannt',
+          avatar: (names.get(p.user_id) || '?').substring(0, 2).toUpperCase(),
           contribution: p.contribution || 0
         })),
         history: (row.project_history || []).map((h: any) => ({
@@ -125,7 +139,7 @@ export class ProjectService {
     }
   }
 
-  async updateProject(projectId: string, updatedProject: Omit<FinancialProject, 'id'>, userId: string): Promise<boolean> {
+  async updateProject(projectId: string, updatedProject: Omit<FinancialProject, 'id'>, _userId: string): Promise<boolean> {
     try {
       const updateData = {
         title: updatedProject.title?.trim(),
@@ -142,8 +156,7 @@ export class ProjectService {
       const { error } = await supabase
         .from('projects')
         .update(updateData)
-        .eq('id', projectId)
-        .eq('created_by', userId); // Ensure user can only update their own projects
+        .eq('id', projectId);
 
       if (error) {
         console.error('Error updating project:', error);
@@ -163,13 +176,12 @@ export class ProjectService {
     }
   }
 
-  async deleteProject(projectId: string, userId: string): Promise<boolean> {
+  async deleteProject(projectId: string, _userId: string): Promise<boolean> {
     try {
       const { error } = await supabase
         .from('projects')
         .delete()
-        .eq('id', projectId)
-        .eq('created_by', userId); // Ensure user can only delete their own projects
+        .eq('id', projectId);
 
       if (error) {
         console.error('Error deleting project:', error);
@@ -192,8 +204,7 @@ export class ProjectService {
 
     try {
       // Get contributor name
-      const contributor = FAMILY_MEMBERS.find(member => member.id === contributorId);
-      const contributorName = contributor?.name || 'Unbekannt';
+      const contributorName = (await this.fetchProfileNames([contributorId])).get(contributorId) || 'Unbekannt';
       
       // Create new history entry
       const historyData = {
@@ -246,8 +257,7 @@ export class ProjectService {
           current_amount: newCurrentAmount,
           status: newStatus
         })
-        .eq('id', projectId)
-        .eq('created_by', userId);
+        .eq('id', projectId);
 
       if (updateError) {
         console.error('Error updating project:', updateError);

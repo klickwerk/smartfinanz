@@ -1,5 +1,12 @@
 import { Transaction, Budget, FinancialProject, GroupedYearlyTransaction } from '../types';
 import { supabase } from '../lib/supabaseClient';
+import { defaultWindow, generateOccurrences } from './recurrence';
+
+/** Einheitliche Vorzeichen-Regel: Ausgaben negativ, Einnahmen positiv (in der DB per CHECK abgesichert). */
+export const signedAmount = (amount: unknown, type: Transaction['type'] | undefined): number => {
+  const value = Math.abs(Number(amount) || 0);
+  return type === 'income' ? value : -value;
+};
 
 /**
  * Service class for managing transaction-related business logic
@@ -23,12 +30,11 @@ export class TransactionService {
   }
 
   // Supabase data fetching
-  async fetchTransactions(userId: string): Promise<Transaction[]> {
+  async fetchTransactions(_userId: string): Promise<Transaction[]> {
     try {
       const { data, error } = await supabase
         .from('transactions')
         .select('*')
-        .eq('created_by', userId)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -40,7 +46,7 @@ export class TransactionService {
       const transactions: Transaction[] = (data || []).map(row => ({
         id: row.id,
         title: row.title,
-        amount: row.amount,
+        amount: signedAmount(row.amount, row.type),
         category: row.category,
         date: row.date,
         type: row.type,
@@ -59,6 +65,7 @@ export class TransactionService {
       }));
 
       this.transactions = transactions;
+      await this.fetchCompletions();
       return transactions;
     } catch (error) {
       console.error('Error in fetchTransactions:', error);
@@ -71,7 +78,7 @@ export class TransactionService {
     try {
       const transactionData = {
         title: newTransaction.title?.trim(),
-        amount: Number(newTransaction.amount),
+        amount: signedAmount(newTransaction.amount, newTransaction.type || 'expense'),
         category: newTransaction.category?.trim(),
         date: newTransaction.date || null,
         type: newTransaction.type || 'expense',
@@ -129,11 +136,11 @@ export class TransactionService {
     }
   }
 
-  async updateTransaction(transactionId: string, updatedTransaction: Omit<Transaction, 'id'>, userId: string): Promise<boolean> {
+  async updateTransaction(transactionId: string, updatedTransaction: Omit<Transaction, 'id'>, _userId: string): Promise<boolean> {
     try {
       const updateData = {
         title: updatedTransaction.title,
-        amount: updatedTransaction.amount,
+        amount: signedAmount(updatedTransaction.amount, updatedTransaction.type),
         category: updatedTransaction.category,
         date: updatedTransaction.date,
         type: updatedTransaction.type,
@@ -152,8 +159,7 @@ export class TransactionService {
       const { error } = await supabase
         .from('transactions')
         .update(updateData)
-        .eq('id', transactionId)
-        .eq('created_by', userId); // Ensure user can only update their own transactions
+        .eq('id', transactionId);
 
       if (error) {
         console.error('Error updating transaction:', error);
@@ -173,13 +179,12 @@ export class TransactionService {
     }
   }
 
-  async deleteTransaction(transactionId: string, userId: string): Promise<boolean> {
+  async deleteTransaction(transactionId: string, _userId: string): Promise<boolean> {
     try {
       const { error } = await supabase
         .from('transactions')
         .delete()
-        .eq('id', transactionId)
-        .eq('created_by', userId); // Ensure user can only delete their own transactions
+        .eq('id', transactionId);
 
       if (error) {
         console.error('Error deleting transaction:', error);
@@ -213,36 +218,45 @@ export class TransactionService {
   }
 
   // Completion status management
-  markCompleted(transactionId: string, completedDate: string, allTransactions: Transaction[]): boolean {
-    const transaction = allTransactions.find(t => t.id === transactionId);
-    
-    if (!transaction) return false;
-    
-    if (transaction.generatedFrom) {
-      // For generated recurring transactions, add to completed set
-      this.completedGeneratedIds.add(transactionId);
-      return true;
-    } else {
-      // For original transactions, update the transaction status
-      // Note: This will be handled by updateTransaction method for database sync
-      return true;
+  // Erledigte Termine wiederkehrender Buchungen (Tabelle occurrence_completions)
+  async fetchCompletions(): Promise<void> {
+    const { data, error } = await supabase.from('occurrence_completions').select('occurrence_id');
+    if (error) {
+      console.error('Error fetching completions:', error);
+      return;
     }
+    this.completedGeneratedIds = new Set((data || []).map((row: { occurrence_id: string }) => row.occurrence_id));
   }
 
-  unmarkCompleted(transactionId: string, allTransactions: Transaction[]): boolean {
-    const transaction = allTransactions.find(t => t.id === transactionId);
-    
-    if (!transaction) return false;
-    
-    if (transaction.generatedFrom) {
-      // For generated recurring transactions, remove from completed set
-      this.completedGeneratedIds.delete(transactionId);
-      return true;
-    } else {
-      // For original transactions, update the transaction status back to pending/overdue
-      // Note: This will be handled by updateTransaction method for database sync
-      return true;
+  /** Markiert einen generierten Termin dauerhaft als erledigt. */
+  async markCompleted(transaction: Transaction, completedDate: string): Promise<boolean> {
+    if (!transaction.generatedFrom) return false;
+    const { error } = await supabase.from('occurrence_completions').upsert(
+      {
+        occurrence_id: transaction.id,
+        source_id: transaction.generatedFrom,
+        completed_date: completedDate || new Date().toISOString().split('T')[0],
+        family_id: transaction.familyId || null,
+      },
+      { onConflict: 'occurrence_id,created_by' },
+    );
+    if (error) {
+      console.error('Error saving completion:', error);
+      return false;
     }
+    this.completedGeneratedIds.add(transaction.id);
+    return true;
+  }
+
+  async unmarkCompleted(transaction: Transaction): Promise<boolean> {
+    if (!transaction.generatedFrom) return false;
+    const { error } = await supabase.from('occurrence_completions').delete().eq('occurrence_id', transaction.id);
+    if (error) {
+      console.error('Error removing completion:', error);
+      return false;
+    }
+    this.completedGeneratedIds.delete(transaction.id);
+    return true;
   }
 
   // Status determination
@@ -300,112 +314,16 @@ export class TransactionService {
     };
   }
 
-  // Future transaction generation
+  // Folgetermine wiederkehrender Buchungen (Logik in ./recurrence.ts, dort getestet)
   generateFutureTransactions(
     originalTransactions: Transaction[],
-    currentYear: number,
+    _currentYear: number,
     numYearsAhead: number = 2
   ): Transaction[] {
-    const generatedTransactions: Transaction[] = [];
     const today = new Date();
-    today.setHours(0, 0, 0, 0); // Reset time to start of day for accurate comparison
-
-    originalTransactions.forEach(transaction => {
-      // Skip if no recurrence or if it's a generated transaction itself
-      if (!transaction.recurrence || transaction.recurrence === 'none' || transaction.generatedFrom) {
-        return;
-      }
-
-      // Skip if no date is set
-      if (!transaction.date) {
-        return;
-      }
-
-      // Ensure consistent date handling by using local time
-      const originalDate = new Date(`${transaction.date}T00:00:00`);
-      const endYear = currentYear + numYearsAhead;
-
-      // Generate recurring instances
-      for (let year = currentYear; year <= endYear; year++) {
-        let instances: Date[] = [];
-
-        switch (transaction.recurrence) {
-          case 'monthly':
-            // Generate monthly instances for each year
-            for (let month = 0; month < 12; month++) {
-              // For current year, only generate instances for current month and future months
-              if (year === currentYear && month < today.getMonth()) {
-                continue;
-              }
-
-              const day = originalDate.getDate();
-              // Handle edge cases like 31st in months with fewer days
-              const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
-              const adjustedDay = Math.min(day, lastDayOfMonth);
-              const instanceDate = new Date(year, month, adjustedDay);
-              
-              // Only add if it's not the original date and it's in the future
-              if (instanceDate.getTime() > originalDate.getTime() && instanceDate >= today) {
-                instances.push(instanceDate);
-              }
-            }
-            break;
-
-          case 'quarterly':
-            // Determine the quarter month pattern based on original date
-            const originalMonth = originalDate.getMonth();
-            const quarterOffset = originalMonth % 3; // 0, 1, or 2
-            
-            // Generate quarterly instances
-            for (let quarter = 0; quarter < 4; quarter++) {
-              const month = quarter * 3 + quarterOffset;
-              
-              // For current year, only generate instances for current quarter and future quarters
-              if (year === currentYear && month < today.getMonth()) {
-                continue;
-              }
-
-              const day = originalDate.getDate();
-              // Handle edge cases like 31st in months with fewer days
-              const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
-              const adjustedDay = Math.min(day, lastDayOfMonth);
-              const instanceDate = new Date(year, month, adjustedDay);
-              
-              // Only add if it's not the original date and it's in the future
-              if (instanceDate.getTime() > originalDate.getTime() && instanceDate >= today) {
-                instances.push(instanceDate);
-              }
-            }
-            break;
-
-          case 'yearly':
-            // Generate yearly instances
-            const yearlyDate = new Date(year, originalDate.getMonth(), originalDate.getDate());
-            
-            // Only add if it's not the original date and it's in the future
-            if (yearlyDate.getTime() > originalDate.getTime() && yearlyDate >= today) {
-              instances.push(yearlyDate);
-            }
-            break;
-        }
-
-        // Create transaction objects for each instance
-        instances.forEach((instanceDate) => {
-          const generatedTransaction: Transaction = {
-            ...transaction,
-            id: `${transaction.id}_${transaction.recurrence}_${instanceDate.getFullYear()}_${instanceDate.getMonth()}_${instanceDate.getDate()}`,
-            date: instanceDate.toISOString().split('T')[0],
-            status: 'pending',
-            generatedFrom: transaction.id,
-            completedDate: undefined // Reset completed date for generated transactions
-          };
-
-          generatedTransactions.push(generatedTransaction);
-        });
-      }
-    });
-
-    return generatedTransactions;
+    today.setHours(0, 0, 0, 0);
+    const window = defaultWindow(today, numYearsAhead);
+    return originalTransactions.flatMap(transaction => generateOccurrences(transaction, window));
   }
 
   // Generate all transactions including recurring ones and budget transactions

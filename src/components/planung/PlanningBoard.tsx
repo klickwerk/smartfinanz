@@ -13,7 +13,7 @@ import { FamilyMemberSelector } from '../common/FamilyMemberSelector';
 
 // Neue Imports für dynamische Daten
 import { useAuth } from '../../context/AuthContext';
-import { useFamilyMemberships } from '../../hooks/useFamilyMemberships'; // Dein neuer Hook
+import { useFamilyMemberships } from '../../context/FamilyContext';
 
 interface TransactionPreset {
   type?: 'income' | 'expense';
@@ -46,7 +46,7 @@ export const PlanningBoard: React.FC<PlanningBoardProps> = ({
   onMemberChange
 }) => {
   const { user } = useAuth(); // Aktueller Benutzer aus dem AuthContext
-  const { familyMemberships, families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
+  const { families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
 
   const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string>('');

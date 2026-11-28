@@ -9,7 +9,7 @@ import { BudgetForm } from './components/budgets/BudgetForm';
 import { BottomNavigation } from './components/navigation/BottomNavigation';
 import { AuthForm } from './components/auth/AuthForm';
 import { LoadingScreen } from './components/auth/LoadingScreen';
-import { getMemberNameById } from './constants/familyMembers';
+import { useFamilyMemberships } from './context/FamilyContext';
 import { useTheme } from './context/ThemeContext';
 import { useDefaultView } from './context/DefaultViewContext';
 import { useAuth } from './context/AuthContext';
@@ -32,6 +32,7 @@ function App() {
   
   // Get user's family context
   const { userFamilyId } = usePermissions();
+  const { householdFamily } = useFamilyMemberships();
 
   // Initialize activeTab with default view from context
   const { defaultView } = useDefaultView();
@@ -81,20 +82,14 @@ function App() {
       return allTransactions;
     }
 
-    if (selectedMemberId === 'house') {
-      return allTransactions.filter(transaction => 
-        transaction.assignedTo === 'Haus'
-      );
+    // Haushalt: alles, was der Familie zugeordnet ist
+    if (householdFamily && selectedMemberId === householdFamily.id) {
+      return allTransactions.filter(transaction => transaction.familyId === householdFamily.id);
     }
 
-    // Get the member name from the ID using the centralized function
-    const memberName = getMemberNameById(selectedMemberId);
-    if (!memberName) return allTransactions;
-
-    return allTransactions.filter(transaction => 
-      transaction.assignedTo === memberName
-    );
-  }, [allTransactions, selectedMemberId]);
+    // Person: alles, was dieser Person zugewiesen ist (assignedTo speichert die User-ID)
+    return allTransactions.filter(transaction => transaction.assignedTo === selectedMemberId);
+  }, [allTransactions, selectedMemberId, householdFamily]);
 
   // Determine if any modal is open to lock scrolling
   const isAnyModalOpen = isTransactionModalOpen || isBudgetModalOpen;

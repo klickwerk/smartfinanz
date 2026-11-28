@@ -84,9 +84,8 @@ export const useTransactions = (budgets: Budget[]) => {
     if (!transaction) return;
 
     if (transaction.generatedFrom) {
-      // For generated recurring transactions, just mark in memory
-      transactionService.markCompleted(transactionId, completedDate, allTransactions);
-      triggerUpdate();
+      // Wiederkehrender Termin: dauerhaft in der Datenbank speichern
+      if (await transactionService.markCompleted(transaction, completedDate)) triggerUpdate();
     } else {
       // For original transactions, update in database
       const updatedTransaction = {
@@ -105,9 +104,8 @@ export const useTransactions = (budgets: Budget[]) => {
     if (!transaction) return;
 
     if (transaction.generatedFrom) {
-      // For generated recurring transactions, just unmark in memory
-      transactionService.unmarkCompleted(transactionId, allTransactions);
-      triggerUpdate();
+      // Wiederkehrender Termin: Erledigt-Eintrag in der Datenbank entfernen
+      if (await transactionService.unmarkCompleted(transaction)) triggerUpdate();
     } else {
       // For original transactions, update in database
       // Determine new status based on date

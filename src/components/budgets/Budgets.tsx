@@ -11,7 +11,7 @@ import { FamilyMemberSelector } from '../common/FamilyMemberSelector';
 
 // Neue Imports für dynamische Daten
 import { useAuth } from '../../context/AuthContext';
-import { useFamilyMemberships } from '../../hooks/useFamilyMemberships'; // Dein neuer Hook
+import { useFamilyMemberships } from '../../context/FamilyContext';
 
 interface BudgetsProps {
   budgets: Budget[];
@@ -29,7 +29,7 @@ export const Budgets: React.FC<BudgetsProps> = ({
   onOpenBudgetModal
 }) => {
   const { user } = useAuth(); // Aktueller Benutzer
-  const { familyMemberships, families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
+  const { families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
 
   const [isAddSpentModalOpen, setIsAddSpentModalOpen] = useState(false);
   const [selectedBudgetForSpending, setSelectedBudgetForSpending] = useState<Budget | undefined>();

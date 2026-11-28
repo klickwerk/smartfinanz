@@ -10,7 +10,7 @@ import { FamilyMemberSelector } from '../common/FamilyMemberSelector';
 
 // Neue Imports für dynamische Daten
 import { useAuth } from '../../context/AuthContext';
-import { useFamilyMemberships } from '../../hooks/useFamilyMemberships'; // Dein neuer Hook
+import { useFamilyMemberships } from '../../context/FamilyContext';
 import { usePermissions } from '../../context/PermissionsContext';
 
 interface FinancialProjectsProps {
@@ -35,7 +35,7 @@ export const FinancialProjects: React.FC<FinancialProjectsProps> = ({
   onMemberChange
 }) => {
   const { user } = useAuth(); // Aktueller Benutzer aus dem AuthContext
-  const { familyMemberships, families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
+  const { families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
   const { userFamilyId } = usePermissions();
 
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
@@ -254,19 +254,21 @@ export const FinancialProjects: React.FC<FinancialProjectsProps> = ({
         }))}
       />
 
-      {/* Achievement Card - Moved to top and made more compact */}
-      <GlassCard className="border-yellow-500/20 bg-yellow-500/5 mb-6">
-        <div className="flex items-center gap-4 p-2">
-          <div className="p-2 bg-yellow-500/10 rounded-2xl">
-            <Trophy className="w-5 h-5 text-yellow-400" />
+      {/* Erfolg nur anzeigen, wenn wirklich ein Sparziel zur Hälfte erreicht ist */}
+      {projects.some(p => p.targetAmount > 0 && p.currentAmount / p.targetAmount >= 0.5) && (
+        <GlassCard className="border-yellow-500/20 bg-yellow-500/5 mb-6">
+          <div className="flex items-center gap-4 p-2">
+            <div className="p-2 bg-yellow-500/10 rounded-2xl">
+              <Trophy className="w-5 h-5 text-yellow-400" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-white font-semibold text-base">Erfolg freigeschaltet!</h3>
+              <p className="text-white/60 text-xs">Du hast dein erstes Sparziel zu 50% erreicht</p>
+            </div>
+            <div className="text-yellow-400 text-2xl">🏆</div>
           </div>
-          <div className="flex-1">
-            <h3 className="text-white font-semibold text-base">Erfolg freigeschaltet!</h3>
-            <p className="text-white/60 text-xs">Du hast dein erstes Sparziel zu 50% erreicht</p>
-          </div>
-          <div className="text-yellow-400 text-2xl">🏆</div>
-        </div>
-      </GlassCard>
+        </GlassCard>
+      )}
 
       {/* Filter Navigation */}
       <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-4">

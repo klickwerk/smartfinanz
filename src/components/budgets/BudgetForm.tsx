@@ -8,7 +8,7 @@ import { getDefaultDate, getDefaultEndDate } from '../../utils/dateUtils';
 
 // Importiere useAuth und useFamilies/useFamilyMembers (müssen wir noch erstellen oder anpassen)
 import { useAuth } from '../../context/AuthContext';
-import { useFamilyMemberships } from '../../hooks/useFamilyMemberships'; // <-- Diesen Hook werden wir verwenden
+import { useFamilyMemberships } from '../../context/FamilyContext';
 
 interface BudgetFormProps {
   onClose: () => void;

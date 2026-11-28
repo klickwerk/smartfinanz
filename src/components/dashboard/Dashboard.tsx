@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'; // Removed useState as it's not directly used for state in this snippet
+import React from 'react'; // Removed useState as it's not directly used for state in this snippet
 import { OverdueItemsCard } from './OverdueItemsCard';
 import { MonthlyOverviewCard } from './MonthlyOverviewCard';
 import { YearlyProjectionCard } from './YearlyProjectionCard';
@@ -11,7 +11,7 @@ import { usePermissions } from '../../context/PermissionsContext';
 
 // Neue Imports für dynamische Daten
 import { useAuth } from '../../context/AuthContext';
-import { useFamilyMemberships } from '../../hooks/useFamilyMemberships'; // Dein neuer Hook
+import { useFamilyMemberships } from '../../context/FamilyContext';
 
 interface DashboardProps {
   allTransactions: Transaction[];
@@ -29,7 +29,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   projects
 }) => {
   const { user } = useAuth(); // Aktueller Benutzer aus dem AuthContext
-  const { familyMemberships, families, householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
+  const { householdFamily, availableMembers } = useFamilyMemberships(); // Dynamische Familien- und Mitgliedsdaten
   const { currentUser } = usePermissions(); // Annahme: currentUser ist ein Objekt mit 'name' und 'id'
 
   // Erstelle eine Liste der verfügbaren Mitglieder für den Selector
