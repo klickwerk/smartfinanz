@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Lock, User, Eye, EyeOff, LogIn, UserPlus, ArrowLeft, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
+import { Backdrop } from '../../ui/Farbwelt';
 
 type AuthMode = 'login' | 'register' | 'forgot-password' | 'code';
 
@@ -26,7 +26,6 @@ export const AuthForm: React.FC = () => {
   };
 
   const { signIn, signUp, resetPassword, sendLoginCode, verifyLoginCode } = useAuth();
-  const { activeTheme } = useTheme();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,26 +127,14 @@ export const AuthForm: React.FC = () => {
 
   return (
     <div className="min-h-screen relative flex items-center justify-center p-4">
-      {/* Dynamic Background */}
-      <div 
-        className="fixed inset-0 bg-cover bg-center z-0 transition-all duration-500"
-        style={{
-          backgroundImage: `url(${activeTheme.backgroundImage})`,
-          backgroundAttachment: 'fixed'
-        }}
-      />
-      
-      {/* Dynamic Dark Overlay */}
-      <div className={`fixed inset-0 bg-gradient-to-b ${activeTheme.gradientFrom} ${activeTheme.gradientVia} ${activeTheme.gradientTo} z-10 transition-all duration-500`} />
-      
+      <Backdrop />
+
       {/* Auth Form */}
       <div className="relative z-20 w-full max-w-md">
-        <div className="bg-zinc-900/95 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl">
+        <div className="glass rounded-[28px] p-7">
           {/* Header */}
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-turquoise-500 to-turquoise-400 rounded-2xl flex items-center justify-center text-white text-2xl font-bold mx-auto mb-4">
-              FA
-            </div>
+            <div className="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center text-xl font-extrabold mx-auto mb-4 tracking-[-.04em]">sf</div>
             <h1 className="text-2xl font-bold text-white mb-2">{getTitle()}</h1>
             <p className="text-white/60 text-sm">{getSubtitle()}</p>
           </div>
@@ -178,7 +165,7 @@ export const AuthForm: React.FC = () => {
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-turquoise-500 focus:border-transparent"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-link focus:border-transparent"
                     placeholder="Max Mustermann"
                     required
                   />
@@ -197,7 +184,7 @@ export const AuthForm: React.FC = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-turquoise-500 focus:border-transparent"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-link focus:border-transparent"
                   placeholder="deine@email.at"
                   required
                   readOnly={mode === 'code' && codeSent}
@@ -222,7 +209,7 @@ export const AuthForm: React.FC = () => {
                     maxLength={12}
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/[^0-9 ]/g, ''))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 text-white text-xl tracking-[0.4em] placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-turquoise-500 focus:border-transparent"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 text-white text-xl tracking-[0.4em] placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-link focus:border-transparent"
                     placeholder="123456"
                     required
                     autoFocus
@@ -242,7 +229,7 @@ export const AuthForm: React.FC = () => {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 pr-12 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-turquoise-500 focus:border-transparent"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pl-12 pr-12 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-link focus:border-transparent"
                     placeholder="••••••••"
                     required
                     minLength={6}
@@ -263,7 +250,7 @@ export const AuthForm: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-gradient-to-r from-turquoise-500 to-turquoise-400 text-white font-semibold py-4 rounded-xl hover:from-turquoise-600 hover:to-turquoise-500 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full bg-white/95 text-black font-bold py-4 rounded-2xl hover:bg-white transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {mode === 'login' && <LogIn className="w-5 h-5" />}
               {mode === 'register' && <UserPlus className="w-5 h-5" />}
@@ -289,7 +276,7 @@ export const AuthForm: React.FC = () => {
                 <div className="text-center">
                   <button
                     onClick={() => switchMode('forgot-password')}
-                    className="text-turquoise-400 hover:text-turquoise-300 text-sm transition-colors"
+                    className="text-link hover:text-[#9BE3FF] text-sm transition-colors"
                   >
                     Passwort vergessen?
                   </button>
@@ -298,7 +285,7 @@ export const AuthForm: React.FC = () => {
                   <span className="text-white/60 text-sm">Noch kein Konto? </span>
                   <button
                     onClick={() => switchMode('register')}
-                    className="text-turquoise-400 hover:text-turquoise-300 text-sm font-medium transition-colors"
+                    className="text-link hover:text-[#9BE3FF] text-sm font-medium transition-colors"
                   >
                     Jetzt registrieren
                   </button>
@@ -311,7 +298,7 @@ export const AuthForm: React.FC = () => {
                 <span className="text-white/60 text-sm">Bereits ein Konto? </span>
                 <button
                   onClick={() => switchMode('login')}
-                  className="text-turquoise-400 hover:text-turquoise-300 text-sm font-medium transition-colors"
+                  className="text-link hover:text-[#9BE3FF] text-sm font-medium transition-colors"
                 >
                   Jetzt anmelden
                 </button>
@@ -324,14 +311,14 @@ export const AuthForm: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => { setCodeSent(false); setCode(''); setSuccess(null); }}
-                    className="text-turquoise-400 hover:text-turquoise-300 text-sm transition-colors block mx-auto"
+                    className="text-link hover:text-[#9BE3FF] text-sm transition-colors block mx-auto"
                   >
                     Neuen Code anfordern
                   </button>
                 )}
                 <button
                   onClick={() => switchMode('login')}
-                  className="text-turquoise-400 hover:text-turquoise-300 text-sm font-medium transition-colors flex items-center justify-center gap-2 mx-auto"
+                  className="text-link hover:text-[#9BE3FF] text-sm font-medium transition-colors flex items-center justify-center gap-2 mx-auto"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Zurück zur Anmeldung

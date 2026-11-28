@@ -60,6 +60,9 @@ export class TransactionService {
         generatedFrom: row.generated_from,
         isBudgetTransaction: row.is_budget_transaction || false,
         budgetId: row.budget_id,
+        ring: row.ring ?? null,
+        kind: row.kind || 'fix',
+        flexibleUntil: row.flexible_until ?? null,
         createdBy: row.created_by,
         familyId: row.family_id
       }));
@@ -92,6 +95,9 @@ export class TransactionService {
         generated_from: newTransaction.generatedFrom || null,
         is_budget_transaction: Boolean(newTransaction.isBudgetTransaction),
         budget_id: newTransaction.budgetId || null,
+        ring: newTransaction.type === 'income' ? null : (newTransaction.ring || 'muss'),
+        kind: newTransaction.kind || 'fix',
+        flexible_until: newTransaction.flexibleUntil || null,
         created_by: userId,
         family_id: newTransaction.familyId || null
       };
@@ -124,6 +130,9 @@ export class TransactionService {
         generatedFrom: data.generated_from,
         isBudgetTransaction: data.is_budget_transaction,
         budgetId: data.budget_id,
+        ring: data.ring ?? null,
+        kind: data.kind || 'fix',
+        flexibleUntil: data.flexible_until ?? null,
         createdBy: data.created_by,
         familyId: data.family_id
       };
@@ -153,7 +162,10 @@ export class TransactionService {
         completed_date: updatedTransaction.completedDate,
         generated_from: updatedTransaction.generatedFrom,
         is_budget_transaction: updatedTransaction.isBudgetTransaction,
-        budget_id: updatedTransaction.budgetId
+        budget_id: updatedTransaction.budgetId,
+        ring: updatedTransaction.type === 'income' ? null : (updatedTransaction.ring || 'muss'),
+        kind: updatedTransaction.kind || 'fix',
+        flexible_until: updatedTransaction.flexibleUntil || null
       };
 
       const { error } = await supabase
@@ -309,6 +321,8 @@ export class TransactionService {
       recurrence: budget.recurrence,
       isBudgetTransaction: true,
       budgetId: budget.id,
+      ring: budget.ring || 'muss',
+      kind: budget.kind || 'schwankt',
       tags: ['Budget'],
       description: budget.description ? `Budget-Zuteilung: ${budget.description}` : `Monatliche Budget-Zuteilung für ${budget.name}`
     };

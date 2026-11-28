@@ -3,7 +3,15 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      screens: { tab: '700px', desk: '1100px' },
       colors: {
+        ink: { DEFAULT: '#F5F5F7', muted: '#B6B6C0', soft: '#C7C7CC', faint: '#8E8E93' },
+        link: '#64D2FF',
+        plus: '#5EEA87',
+        muss: { DEFAULT: '#9B87F5', light: '#BCAEFF' },
+        kann: { DEFAULT: '#6EE7C8', light: '#8FF0D8' },
+        firma: { DEFAULT: '#F6CF7A', light: '#F8D88E' },
+        topf: '#FFD60A',
         turquoise: {
           50: '#f0fdfa',
           100: '#ccfbf1',
@@ -30,7 +38,7 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'system-ui', 'sans-serif'],
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
         rounded: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Rounded', 'system-ui', 'sans-serif'],
       },
       backdropBlur: {

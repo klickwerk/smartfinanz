@@ -5,6 +5,40 @@
 /* Set dark color scheme for the entire page */
 body {
   color-scheme: dark;
+  background: #000;
+  color: #F5F5F7;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Liquid Glass – die eine Oberfläche des Design Renew */
+@layer components {
+  .glass {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  .glass-inset {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .field {
+    min-height: 50px;
+    width: 100%;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-weight: 600;
+    font-size: 17px;
+  }
+  .field:focus { outline: 2px solid #64D2FF; outline-offset: 1px; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+  .num { font-variant-numeric: tabular-nums; }
 }
 
 /* Body scroll lock for modals */

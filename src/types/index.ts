@@ -17,7 +17,13 @@ export interface Transaction {
   generatedFrom?: string; // New: ID of the original transaction if this is a generated recurring transaction
   isBudgetTransaction?: boolean; // New: Flag to identify transactions created from budgets
   budgetId?: string; // New: Reference to the original budget ID for budget transactions
+  ring?: Ring | null; // Muss / Kann / Firma (nur Ausgaben)
+  kind?: CostKind; // fix oder schwankt
+  flexibleUntil?: string | null; // "Kann warten" bis zu diesem Datum
 }
+
+export type Ring = 'muss' | 'kann' | 'firma';
+export type CostKind = 'fix' | 'schwankt';
 
 export interface Budget {
   id: string;
@@ -34,6 +40,8 @@ export interface Budget {
   color: string;
   description?: string;
   isActive: boolean;
+  ring?: Ring;
+  kind?: CostKind;
 }
 
 export interface ProjectHistoryEntry {
