@@ -394,7 +394,7 @@ export function createMcpHandler(cfg: McpConfig) {
         resource: cfg.publicMcpUrl,
         authorization_servers: [issuer],
         bearer_methods_supported: ['header'],
-        scopes_supported: ['openid', 'email', 'profile'],
+        scopes_supported: ['email'],
         resource_name: 'smartfinanz',
         resource_documentation: `${origin}/#/profil`,
       });
