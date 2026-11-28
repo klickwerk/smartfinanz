@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, Lock, User, Eye, EyeOff, LogIn, UserPlus, ArrowLeft, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Backdrop } from '../../ui/Farbwelt';
+import { LegalLinks } from '../../legal/LegalLinks';
 
 type AuthMode = 'login' | 'register' | 'forgot-password' | 'code';
 
@@ -328,6 +329,7 @@ export const AuthForm: React.FC = () => {
           </div>
 
         </div>
+        <footer className="mt-5"><LegalLinks /></footer>
       </div>
     </div>
   );

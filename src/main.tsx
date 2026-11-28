@@ -5,15 +5,18 @@ import { AuthProvider } from './context/AuthContext.tsx';
 import { PermissionsProvider } from './context/PermissionsContext.tsx';
 import { FamilyProvider } from './context/FamilyContext.tsx';
 import './index.css';
+import { PublicLegalEntry } from './legal/PublicLegalPage';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider>
-      <FamilyProvider>
-        <PermissionsProvider>
-          <App />
-        </PermissionsProvider>
-      </FamilyProvider>
-    </AuthProvider>
+    <PublicLegalEntry pathname={window.location.pathname}>
+      <AuthProvider>
+        <FamilyProvider>
+          <PermissionsProvider>
+            <App />
+          </PermissionsProvider>
+        </FamilyProvider>
+      </AuthProvider>
+    </PublicLegalEntry>
   </StrictMode>
 );
