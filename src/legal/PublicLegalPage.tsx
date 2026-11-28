@@ -29,12 +29,12 @@ export const PublicLegalPage = ({ page }: { page: LegalPageId }) => {
           <a href="/" className="min-h-[44px] inline-flex items-center text-sm underline underline-offset-4">Zur App</a>
         </header>
         <main id="inhalt" className="glass rounded-[28px] p-5 sm:p-10 break-words">
-          <h1 className="text-[20px] min-[375px]:text-[24px] sm:text-[36px] font-extrabold tracking-[-.03em] leading-tight">{documentContent.title}</h1>
+          <h1 lang="de" className="text-[22px] min-[375px]:text-[26px] sm:text-[36px] font-extrabold tracking-[-.03em] leading-tight hyphens-auto [overflow-wrap:normal]">{documentContent.title}</h1>
           <p className="mt-3 text-sm text-white/75">Stand: {LEGAL_PUBLICATION_DATE}</p>
           <div className="mt-9 flex flex-col gap-8 [&_a]:underline [&_a]:underline-offset-4 [&_a]:text-[#C4EFFF] [&_a]:break-words [&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4">
             {documentContent.sections.map((section, index) => (
               <section key={section.title} aria-labelledby={`section-${index}`}>
-                <h2 id={`section-${index}`} className="text-xl font-bold leading-snug mb-3">{section.title}</h2>
+                <h2 id={`section-${index}`} lang="de" className="text-xl font-bold leading-snug mb-3 hyphens-auto">{section.title}</h2>
                 <div className="flex flex-col gap-3 text-base leading-7 text-white/90">
                   {section.paragraphs.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
                 </div>
