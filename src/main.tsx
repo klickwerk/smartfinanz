@@ -4,6 +4,7 @@ import App from './App.tsx';
 import { AuthProvider } from './context/AuthContext.tsx';
 import { PermissionsProvider } from './context/PermissionsContext.tsx';
 import { FamilyProvider } from './context/FamilyContext.tsx';
+import '@fontsource-variable/inter';
 import './index.css';
 import { PublicLegalEntry } from './legal/PublicLegalPage';
 

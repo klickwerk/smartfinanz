@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.2.8",
     "@supabase/supabase-js": "^2.47.1",
     "lucide-react": "^0.344.0",
     "react": "^18.3.1",

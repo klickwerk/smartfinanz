@@ -32,7 +32,7 @@ export const legalDocuments: Record<LegalPageId, LegalDocument> = {
         paragraphs: [
           'Beim Aufruf fallen technische Verbindungsdaten an, insbesondere IP-Adresse, Zeitpunkt, aufgerufene Adresse sowie Browser- und Geräteinformationen. Hosting und Anmeldung können außerdem Fehler-, Sicherheits- und Authentifizierungsereignisse protokollieren. Diese Verarbeitung dient der Auslieferung, der Fehleranalyse und dem Schutz vor Missbrauch. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist ein sicherer und funktionsfähiger Betrieb.',
           'Die Anwendung speichert Anmeldeinformationen für deine Sitzung, Einstellungen sowie eine Zwischenkopie der Namen und Rollen deiner Haushaltsmitglieder lokal in deinem Browser. Die Farbwahl wird zusätzlich mit deinem Benutzerkonto synchronisiert. Die lokale Speicherung ermöglicht die Anmeldung und die von dir gewählten Einstellungen. Lokale Daten kannst du über die Website-Daten deines Browsers entfernen; dadurch können die Anmeldung und lokale Einstellungen verloren gehen.',
-          'Für die Schrift Inter lädt die bestehende Anwendung Schriftdateien von Google Fonts. Dabei stellt dein Browser eine Verbindung zu Google her; Google erhält dabei unter anderem deine IP-Adresse und technische Anfragedaten. Diese externe Einbindung ist Bestandteil des aktuellen technischen Stands.',
+          'Die Schrift Inter wird von Financebaby selbst ausgeliefert. Es werden keine Schriften oder anderen Inhalte von Google oder anderen externen Schriftdiensten geladen.',
         ],
       },
       {
@@ -56,8 +56,9 @@ export const legalDocuments: Record<LegalPageId, LegalDocument> = {
       {
         title: 'Wer Daten erhält',
         paragraphs: [
-          'Netlify stellt die Website und die Serverfunktion für die optionale Claude-Verbindung bereit. Supabase übernimmt die Datenbank, die Benutzeranmeldung und die technische Abwicklung der Anmelde-E-Mails. Berechtigte Haushaltsmitglieder erhalten Zugriff auf gemeinsame Daten. Google erhält technische Anfragen für die extern geladenen Schriften. Bei einer von dir eingerichteten Claude-Verbindung erhält Anthropic die jeweiligen Werkzeugergebnisse.',
-          'Die Verarbeitung durch externe Anbieter kann auch außerhalb des Europäischen Wirtschaftsraums erfolgen. Maßgeblich sind dabei die geltenden Anbietervereinbarungen und die datenschutzrechtlichen Voraussetzungen für internationale Datenübermittlungen. Informationen zu den jeweiligen Verarbeitungsorten und Schutzmaßnahmen findest du in den Datenschutzhinweisen von Netlify, Supabase, Google und Anthropic.',
+          'Netlify stellt die Website und die Serverfunktion für die optionale Claude-Verbindung bereit. Supabase übernimmt die Datenbank, die Benutzeranmeldung und den Versand der Anmelde-E-Mails. Berechtigte Haushaltsmitglieder erhalten Zugriff auf gemeinsame Daten. Bei einer von dir eingerichteten Claude-Verbindung und bei der Nutzung von „Frag dein Geld“ erhält Anthropic die oben beschriebenen Inhalte. Für Wartung und Support nutze ich Claude von Anthropic ebenfalls (siehe unten).',
+          'Die Datenbank liegt bei Supabase in der Region Frankfurt (EU). Die Serverfunktion für die Claude-Verbindung läuft bei Netlify in den USA, ebenso kann Anthropic Daten in den USA verarbeiten. Für diese Übermittlungen gelten die Vereinbarungen der Anbieter und die datenschutzrechtlichen Voraussetzungen für internationale Datenübermittlungen, insbesondere Standardvertragsklauseln oder ein Angemessenheitsbeschluss. Details findest du in den Datenschutzhinweisen von Netlify, Supabase und Anthropic.',
+          'Für Wartung, Fehlerbehebung und Weiterentwicklung greife ich als Betreiberin mit Unterstützung von Claude (Anthropic) über einen administrativen Datenbankzugang auf die Datenbank zu. Dabei können im Einzelfall auch Finanzdaten aus der Anwendung an Anthropic übermittelt werden. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist ein sicherer, funktionsfähiger und weiterentwickelter Betrieb.',
         ],
       },
       {
@@ -65,7 +66,7 @@ export const legalDocuments: Record<LegalPageId, LegalDocument> = {
         paragraphs: [
           'Benutzerkonto und Finanzdaten werden für die Dauer der aktiven Nutzung gespeichert. Entfällt der Zweck oder verlangst du die Löschung, werden die betroffenen Daten gelöscht, soweit keine gesetzlichen Aufbewahrungspflichten oder berechtigten Gründe für eine begrenzte weitere Speicherung entgegenstehen. Eine bloße Abmeldung löscht keine Finanzdaten.',
           <>Buchungen kannst du in der Erfassungsansicht bearbeiten und löschen, Budgets und Ziele in ihrer jeweiligen Bearbeitungsansicht. Eine vollständige Kontolöschung ist derzeit nicht als Selbstbedienungsfunktion vorhanden. Du kannst die Löschung des Kontos und der zugehörigen Daten bei {privacyContact} anfragen. Gemeinsame Haushaltsdaten werden dabei unter Berücksichtigung der Rechte anderer Haushaltsmitglieder geprüft.</>,
-          'Gelöschte Datensätze können bis zum Ablauf der jeweiligen Sicherungsfrist in Backups enthalten bleiben. Sicherungen sind nicht für die laufende Nutzung bestimmt. Bei einer Wiederherstellung werden bereits ausgeführte Löschungen erneut berücksichtigt. Technische Protokolle werden so lange gespeichert, wie sie für den sicheren Betrieb und die Aufklärung von Störungen oder Missbrauch erforderlich sind. Für Sicherungen gelten die Aufbewahrungszyklen des eingesetzten Sicherungsverfahrens; nach deren Ablauf werden sie gelöscht oder überschrieben.',
+          'Automatische Datenbanksicherungen werden derzeit nicht erstellt. Gelöschte Einträge sind daher nach der Löschung nicht wiederherstellbar. Technische Protokolle bei Supabase und Netlify werden nach den kurzen Aufbewahrungsfristen der Anbieter automatisch gelöscht.',
         ],
       },
       {

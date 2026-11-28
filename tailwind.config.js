@@ -38,7 +38,7 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+        sans: ['Inter Variable', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
         rounded: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Rounded', 'system-ui', 'sans-serif'],
       },
       backdropBlur: {
