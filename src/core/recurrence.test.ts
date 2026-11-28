@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateOccurrences, defaultWindow, occurrenceId } from './recurrence';
-import { signedAmount } from './TransactionService';
-import type { Transaction } from '../types';
+import { signedAmount } from './model.ts';
+import type { Transaction } from './types.ts';
 
 const tx = (over: Partial<Transaction>): Transaction => ({
   id: 'src', title: 'Gehalt', amount: 1475, category: 'Gehalt', date: '2025-12-10',

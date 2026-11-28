@@ -4,7 +4,8 @@ import { useFinance } from '../app/FinanceContext';
 import { FarbweltDots } from '../app/Shell';
 import { AccountKind, ACCOUNT_LABELS } from '../hooks/useAccounts';
 import { Card, Divider, FieldLabel, Row, Sheet } from '../ui/Glass';
-import { IconLogout, IconSparkle } from '../ui/icons';
+import { IconLogout } from '../ui/icons';
+import { ConnectClaude } from './ConnectClaude';
 import { euro, initials, parseEuro } from '../ui/format';
 import { FamilyManagementModal } from '../components/settings/FamilyManagementModal';
 import { CreateFamilyModal } from '../components/settings/CreateFamilyModal';
@@ -80,14 +81,9 @@ export const Profil = () => {
         </Card>
       </Section>
 
-      <Section title="KI-Assistent">
-        <Card className="p-4 flex gap-3 items-start">
-          <span className="text-[#D7A8FF] mt-0.5"><IconSparkle size={18} /></span>
-          <div className="text-[14px] text-ink-soft leading-relaxed">
-            Claude arbeitet schon per MCP direkt in eurer Datenbank: Belege eintragen, Fragen beantworten. „Frag dein Geld“ mit eigenem API-Key kommt als Nächstes in die App.
-          </div>
-        </Card>
-        <div className="text-[13px] text-ink-muted mx-1 leading-relaxed">Eure Zahlen bleiben in eurer eigenen Datenbank. Ein API-Key wird nie im Browser gespeichert.</div>
+      <Section title="Mit Claude verbinden">
+        <ConnectClaude />
+        <div className="text-[13px] text-ink-muted mx-1 leading-relaxed">Eure Zahlen bleiben in eurer eigenen Datenbank. Claude sieht nur, was du auch in der App siehst.</div>
       </Section>
 
       <Section title="Allgemein">

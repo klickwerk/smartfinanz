@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useFinance } from '../app/FinanceContext';
 import { MemberChips } from '../app/Shell';
-import { monthKey, monthSummary } from '../services/forecast';
+import { monthKey, monthSummary } from '../core/forecast';
 import { Card, Divider, ScreenTitle } from '../ui/Glass';
 import { IconChevronLeft, IconChevronRight } from '../ui/icons';
 import { euro } from '../ui/format';

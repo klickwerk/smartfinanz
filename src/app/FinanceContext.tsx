@@ -6,7 +6,7 @@ import { useProjects } from '../hooks/useProjects';
 import { useAccounts } from '../hooks/useAccounts';
 import { useFamilyMemberships } from '../context/FamilyContext';
 import { transactionService } from '../services/TransactionService';
-import type { ForecastInput } from '../services/forecast';
+import type { ForecastInput } from '../core/forecast';
 
 /**
  * Ein Ort für alle Daten der neuen Oberfläche.

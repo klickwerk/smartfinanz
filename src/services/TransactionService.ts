@@ -1,12 +1,9 @@
 import { Transaction, Budget, FinancialProject, GroupedYearlyTransaction } from '../types';
 import { supabase } from '../lib/supabaseClient';
-import { defaultWindow, generateOccurrences } from './recurrence';
+import { defaultWindow, generateOccurrences } from '../core/recurrence.ts';
 
-/** Einheitliche Vorzeichen-Regel: Ausgaben negativ, Einnahmen positiv (in der DB per CHECK abgesichert). */
-export const signedAmount = (amount: unknown, type: Transaction['type'] | undefined): number => {
-  const value = Math.abs(Number(amount) || 0);
-  return type === 'income' ? value : -value;
-};
+export { signedAmount } from '../core/model.ts';
+import { signedAmount } from '../core/model.ts';
 
 /**
  * Service class for managing transaction-related business logic

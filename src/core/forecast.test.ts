@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { autonomy, freeUntilPayday, monthSummary, ringSummary, upcoming } from './forecast';
-import type { Budget, Transaction } from '../types';
+import type { Budget, Transaction } from './types.ts';
 
 const tx = (id: string, title: string, amount: number, date: string, over: Partial<Transaction> = {}): Transaction => ({
   id, title, amount, date, category: title, type: amount >= 0 ? 'income' : 'expense', currency: 'EUR', status: 'pending', ...over,

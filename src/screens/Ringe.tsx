@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useFinance } from '../app/FinanceContext';
 import { MemberChips } from '../app/Shell';
-import { monthKey, ringSummary } from '../services/forecast';
+import { monthKey, ringSummary } from '../core/forecast';
 import { Card, Dot, FieldLabel, RING_COLOR, RING_LABEL, ScreenTitle, Segmented, Sheet, Row } from '../ui/Glass';
 import { RingStack } from '../ui/RingStack';
 import { euro, monthLong, parseEuro } from '../ui/format';

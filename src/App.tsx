@@ -11,6 +11,7 @@ import { Planung } from './screens/Planung';
 import { Ziele } from './screens/Ziele';
 import { Profil } from './screens/Profil';
 import { Erfassen } from './screens/Erfassen';
+import { Consent } from './screens/Consent';
 import type { Transaction } from './types';
 
 const SignedInApp = () => {
@@ -36,6 +37,10 @@ const SignedInApp = () => {
 function App() {
   const { user, loading } = useAuth();
   if (loading) return <LoadingScreen />;
+  // OAuth-Zustimmung für verbundene KI-Apps (MCP): erst anmelden, dann zustimmen – die URL bleibt erhalten.
+  if (window.location.pathname.startsWith('/oauth/consent')) {
+    return <FarbweltProvider>{user ? <Consent /> : <AuthForm />}</FarbweltProvider>;
+  }
   return <FarbweltProvider>{user ? <SignedInApp /> : <AuthForm />}</FarbweltProvider>;
 }
 

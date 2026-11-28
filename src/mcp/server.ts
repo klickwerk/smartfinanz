@@ -1,0 +1,434 @@
+// smartfinanz MCP-Server (Streamable HTTP, zustandslos) – läuft als Netlify Function unter /mcp.
+//
+// Anmeldung: OAuth 2.1 über Supabase Auth (Authorization Server). Jede Anfrage trägt das
+// Access Token der Nutzerin; alle Datenbankzugriffe laufen damit unter RLS – Claude sieht
+// nur, was diese Person auch in der App sieht. Gerechnet wird mit demselben Kern wie in der App.
+// Laufzeit-neutral: Supabase-Client und Konfiguration werden hineingereicht (createMcpHandler).
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Ring, Transaction } from '../core/types.ts';
+import { expandAll, isDoneWith, rowToBudget, rowToTransaction, signedAmount } from '../core/model.ts';
+import { autonomy, freeUntilPayday, monthKey, monthSummary, ringSummary, upcoming, type ForecastInput } from '../core/forecast.ts';
+import { runScenario, type ScenarioChange } from '../core/scenario.ts';
+
+const SUPPORTED_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE',
+  'Access-Control-Allow-Headers': 'authorization, content-type, mcp-protocol-version, mcp-session-id, accept',
+  'Access-Control-Expose-Headers': 'WWW-Authenticate, Mcp-Session-Id',
+};
+
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra } });
+
+// ---------- Formatierung (wie in der App) ----------
+const eur0 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+const euro = (v: number) => `${eur0.format(Math.round(Math.abs(v)))} €`;
+const signed = (v: number) => `${v < 0 ? '−' : '+'}${euro(v)}`;
+const RING_LABEL: Record<Ring, string> = { muss: 'Muss', kann: 'Kann', firma: 'Firma' };
+const viennaToday = () => {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vienna' }).format(new Date()).split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const isMonth = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}$/.test(s);
+const isDay = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+// ---------- Daten laden (unter RLS der angemeldeten Person) ----------
+interface Snapshot {
+  input: ForecastInput;
+  base: Transaction[];
+  projects: Record<string, unknown>[];
+  familyId: string | null;
+  familyName: string | null;
+  accountsByKind: Record<string, { id: string; balance: number }[]>;
+}
+
+async function load(db: SupabaseClient, userId: string): Promise<Snapshot> {
+  const [tx, budgets, accounts, completions, projects, memberships] = await Promise.all([
+    db.from('transactions').select('*'),
+    db.from('budgets').select('*'),
+    db.from('accounts').select('id, kind, balance'),
+    db.from('occurrence_completions').select('occurrence_id'),
+    db.from('projects').select('id, title, target_amount, current_amount, due_date, status'),
+    db.from('family_members').select('family_id, families(name)').eq('user_id', userId).limit(1),
+  ]);
+  for (const r of [tx, budgets, accounts, completions, projects]) if (r.error) throw new Error(r.error.message);
+
+  const today = viennaToday();
+  const base = (tx.data || []).map(rowToTransaction);
+  const budgetList = (budgets.data || []).map(rowToBudget);
+  const accountsByKind: Snapshot['accountsByKind'] = {};
+  for (const a of accounts.data || []) (accountsByKind[a.kind] ||= []).push({ id: a.id, balance: Number(a.balance) || 0 });
+  const sum = (k: string) => (accountsByKind[k] || []).reduce((s, a) => s + a.balance, 0);
+  const done = isDoneWith(new Set((completions.data || []).map((c: { occurrence_id: string }) => c.occurrence_id)));
+  const membership = memberships.data?.[0] as { family_id: string; families?: { name?: string } } | undefined;
+
+  return {
+    base,
+    projects: projects.data || [],
+    familyId: membership?.family_id ?? null,
+    familyName: membership?.families?.name ?? null,
+    accountsByKind,
+    input: {
+      transactions: expandAll(base, budgetList, today),
+      budgets: budgetList,
+      isDone: done,
+      today,
+      balances: { konto: accountsByKind.konto ? sum('konto') : null, notgroschen: sum('notgroschen'), steuer: sum('steuer') },
+    },
+  };
+}
+
+// ---------- Werkzeuge ----------
+type ToolResult = { text: string; data?: unknown; isError?: boolean };
+type Tool = {
+  name: string;
+  title: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  annotations: Record<string, boolean>;
+  run: (args: Record<string, unknown>, ctx: { db: SupabaseClient; userId: string }) => Promise<ToolResult>;
+};
+
+const monthArg = { type: 'string', pattern: '^\\d{4}-\\d{2}$', description: 'Monat als JJJJ-MM, Standard: aktueller Monat' };
+const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const write = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+
+const itemLine = (i: ReturnType<typeof upcoming>[number]) =>
+  `${i.date} · ${i.title} · ${i.type === 'income' ? '+' : '−'}${euro(i.amount)}${i.ring ? ` · ${RING_LABEL[i.ring]}` : ''}${i.done ? ' · erledigt' : ''}${i.canWait ? ' · kann warten' : ''} · id ${i.id}`;
+
+const tools: Tool[] = [
+  {
+    name: 'ueberblick',
+    title: 'Heute: Überblick',
+    description: 'Was ist frei bis zum Gehalt, wie voll sind die Ringe (Muss, Kann, Firma) diesen Monat, was kommt als Nächstes, wie viele Monate Autonomie. Erster Aufruf für jede Frage zur finanziellen Lage.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: readOnly,
+    run: async (_a, { db, userId }) => {
+      const s = await load(db, userId);
+      const free = freeUntilPayday(s.input);
+      const rings = ringSummary(s.input, monthKey(s.input.today));
+      const next = upcoming(s.input, 8);
+      const a = autonomy(s.input);
+      const lines = [
+        `Haushalt: ${s.familyName || 'eigener'} · Stand ${s.input.today.toLocaleDateString('de-AT')}`,
+        free.free === null
+          ? 'Frei bis zum Gehalt: unbekannt – es ist kein Kontostand eingetragen (Werkzeug kontostand_setzen).'
+          : `Frei bis zum Gehalt${free.payday ? ` (${free.payday.title}, ${free.payday.date})` : ''}: ${free.free < 0 ? '−' : ''}${euro(free.free)} · ≈ ${euro(free.perDay || 0)} pro Tag · ${free.daysLeft} Tage`,
+        'Ringe diesen Monat (bezahlt von geplant):',
+        ...rings.map((r) => `  ${RING_LABEL[r.ring]}: ${euro(r.paid)} von ${euro(r.planned)}`),
+        `Autonomie: ${a.months === null ? 'unbekannt' : `${a.months.toLocaleString('de-AT', { maximumFractionDigits: 1 })} Monate`} (Rücklage ${euro(a.reserves)}, Muss ${euro(a.mussPerMonth)}/Monat)`,
+        'Als Nächstes (offen):',
+        ...(next.length ? next.map((i) => `  ${itemLine(i)}`) : ['  nichts offen']),
+      ];
+      return { text: lines.join('\n'), data: { free, rings: rings.map(({ groups: _g, ...r }) => r), autonomy: a, next: next.map(({ source: _s, ...i }) => i) } };
+    },
+  },
+  {
+    name: 'monatsplan',
+    title: 'Monatsplan',
+    description: 'Alle Posten eines Monats mit Rein, Raus und Übrig, inklusive Wiederholungen und Budgets. Liefert die ids zum Abhaken.',
+    inputSchema: { type: 'object', properties: { monat: monthArg }, additionalProperties: false },
+    annotations: readOnly,
+    run: async (args, { db, userId }) => {
+      const s = await load(db, userId);
+      const key = isMonth(args.monat) ? args.monat : monthKey(s.input.today);
+      const m = monthSummary(s.input, key);
+      return {
+        text: [`${key}: Rein ${euro(m.income)} · Raus ${euro(m.expense)} · Übrig ${signed(m.rest)}`, ...m.items.map((i) => `  ${itemLine(i)}`)].join('\n'),
+        data: { ...m, items: m.items.map(({ source: _s, ...i }) => i) },
+      };
+    },
+  },
+  {
+    name: 'ringe',
+    title: 'Ringe',
+    description: 'Muss, Kann und Firma eines Monats: geplant, bezahlt und die größten Posten je Ring.',
+    inputSchema: { type: 'object', properties: { monat: monthArg }, additionalProperties: false },
+    annotations: readOnly,
+    run: async (args, { db, userId }) => {
+      const s = await load(db, userId);
+      const key = isMonth(args.monat) ? args.monat : monthKey(s.input.today);
+      const rings = ringSummary(s.input, key);
+      const text = rings
+        .map((r) => [`${RING_LABEL[r.ring]}: ${euro(r.paid)} bezahlt von ${euro(r.planned)}`, ...r.groups.map((g) => `  ${g.label} (${g.kind}): ${euro(g.planned)}`)].join('\n'))
+        .join('\n');
+      return { text: `${key}\n${text}`, data: rings };
+    },
+  },
+  {
+    name: 'ziele',
+    title: 'Ziele',
+    description: 'Finanzielle Autonomie, SVS- & Steuer-Topf und Sparziele mit Fortschritt.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: readOnly,
+    run: async (_a, { db, userId }) => {
+      const s = await load(db, userId);
+      const a = autonomy(s.input);
+      const goals = s.projects.map((p) => `  ${p.title}: ${euro(Number(p.current_amount) || 0)} von ${euro(Number(p.target_amount) || 0)} bis ${p.due_date} (${p.status})`);
+      return {
+        text: [
+          `Autonomie: ${a.months === null ? 'unbekannt' : `${a.months.toLocaleString('de-AT', { maximumFractionDigits: 1 })} Monate`} · Ziel 6 Monate = ${euro(a.mussPerMonth * 6)} Rücklage (jetzt ${euro(a.reserves)})`,
+          `Steuer-Topf: ${euro(s.input.balances.steuer)} · SVS fällig Ende Februar, Mai, August, November`,
+          'Sparziele:',
+          ...(goals.length ? goals : ['  keine']),
+        ].join('\n'),
+        data: { autonomy: a, steuer: s.input.balances.steuer, projects: s.projects },
+      };
+    },
+  },
+  {
+    name: 'szenario',
+    title: 'Frag dein Geld: Szenario durchrechnen',
+    description:
+      'Stresstest „Was, wenn …?“. Übersetze die Frage in Änderungen und lass sie exakt durchrechnen (nicht selbst rechnen). ' +
+      'Arten: einnahme_aendern {match, ab, neuerBetrag?} (Einnahme mit Titel/Kategorie fällt weg oder ändert sich), ' +
+      'ring_kuerzen {ring: muss|kann|firma, ab, prozent} (100 = pausiert), neu_monatlich {titel, betrag, art: income|expense, ring?, ab}, ' +
+      'einmalig {titel, betrag, art, monat}. Monate als JJJJ-MM, Beträge positiv in Euro. Vorher ueberblick oder monatsplan aufrufen, um Titel der Einnahmen zu kennen.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        frage: { type: 'string', description: 'Die Frage in Worten, z. B. „Was, wenn ElevenLabs wegbricht?“' },
+        aenderungen: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', properties: { type: { type: 'string', enum: ['einnahme_aendern', 'ring_kuerzen', 'neu_monatlich', 'einmalig'] } }, required: ['type'] } },
+        monate: { type: 'integer', minimum: 1, maximum: 24, description: 'Wie viele Monate durchspielen (Standard 6)' },
+      },
+      required: ['aenderungen'],
+      additionalProperties: false,
+    },
+    annotations: readOnly,
+    run: async (args, { db, userId }) => {
+      const changes = (Array.isArray(args.aenderungen) ? args.aenderungen : []) as ScenarioChange[];
+      const problems = changes.flatMap((c, i) => {
+        const ok =
+          (c.type === 'einnahme_aendern' && typeof c.match === 'string' && isMonth(c.ab)) ||
+          (c.type === 'ring_kuerzen' && ['muss', 'kann', 'firma'].includes(c.ring) && isMonth(c.ab) && typeof c.prozent === 'number') ||
+          (c.type === 'neu_monatlich' && typeof c.titel === 'string' && typeof c.betrag === 'number' && ['income', 'expense'].includes(c.art) && isMonth(c.ab)) ||
+          (c.type === 'einmalig' && typeof c.titel === 'string' && typeof c.betrag === 'number' && ['income', 'expense'].includes(c.art) && isMonth(c.monat));
+        return ok ? [] : [`Änderung ${i + 1} ist unvollständig: ${JSON.stringify(c)}`];
+      });
+      if (problems.length) return { text: problems.join('\n'), isError: true };
+      const s = await load(db, userId);
+      const r = runScenario({
+        transactions: s.input.transactions, changes, today: s.input.today, months: Number(args.monate) || 6,
+        startBalance: s.input.balances.konto, reserves: s.input.balances.notgroschen,
+      });
+      const rows = r.months.map((m, i) => `  ${m.key}: Übrig ${signed(m.rest)} (ohne Änderung ${signed(r.baseline[i].rest)})${m.balance !== null ? ` · Konto ${m.balance < 0 ? '−' : ''}${euro(m.balance)}` : ''}`);
+      return {
+        text: [
+          args.frage ? `Frage: ${args.frage}` : '',
+          'Angenommen:', ...r.applied.map((a) => `  ${a}`),
+          'Monat für Monat:', ...rows,
+          r.endBalance === null ? 'Ohne Kontostand kein Verlauf des Kontos.' : `Konto am Ende: ${r.endBalance < 0 ? '−' : ''}${euro(r.endBalance)} (ohne Änderung ${euro(r.baselineEndBalance || 0)})`,
+          r.firstShortMonth ? `Weniger Polster: Ab ${r.firstShortMonth} reicht das Konto nicht mehr.` : 'Das Konto bleibt im Plus.',
+          r.autonomyMonths === null ? '' : `Autonomie mit Szenario: ${r.autonomyMonths.toLocaleString('de-AT', { maximumFractionDigits: 1 })} Monate`,
+          'Hinweis: Schätzung aus euren Daten, keine Steuerberatung.',
+        ].filter(Boolean).join('\n'),
+        data: r,
+      };
+    },
+  },
+  {
+    name: 'buchung_anlegen',
+    title: 'Buchung anlegen',
+    description: 'Neue Ausgabe oder Einnahme anlegen, z. B. aus einem Belegfoto. Vorher die erkannten Werte bestätigen lassen. Betrag positiv in Euro.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        titel: { type: 'string', minLength: 1, maxLength: 100 },
+        betrag: { type: 'number', exclusiveMinimum: 0 },
+        art: { type: 'string', enum: ['expense', 'income'] },
+        datum: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+        ring: { type: 'string', enum: ['muss', 'kann', 'firma'], description: 'Nur für Ausgaben. Muss = zahlt ihr immer, Kann = verschiebbar, Firma = Kosten der Selbständigkeit' },
+        kategorie: { type: 'string' },
+        wiederholung: { type: 'string', enum: ['none', 'monthly', 'quarterly', 'yearly'] },
+        art_des_betrags: { type: 'string', enum: ['fix', 'schwankt'] },
+        kann_warten_bis: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+        erledigt: { type: 'boolean', description: 'true, wenn schon bezahlt (z. B. Beleg)' },
+        nur_fuer_mich: { type: 'boolean', description: 'true = persönlich, sonst für den Haushalt sichtbar' },
+      },
+      required: ['titel', 'betrag', 'art', 'datum'],
+      additionalProperties: false,
+    },
+    annotations: write,
+    run: async (args, { db, userId }) => {
+      if (typeof args.titel !== 'string' || typeof args.betrag !== 'number' || !(args.betrag > 0) || !['expense', 'income'].includes(args.art as string) || !isDay(args.datum)) {
+        return { text: 'Titel, positiver Betrag, Art (expense/income) und Datum (JJJJ-MM-TT) sind nötig.', isError: true };
+      }
+      const s = await load(db, userId);
+      const type = args.art as 'expense' | 'income';
+      const row = {
+        title: args.titel.trim(), amount: signedAmount(args.betrag, type), type,
+        category: (typeof args.kategorie === 'string' && args.kategorie.trim()) || args.titel.trim(),
+        date: args.datum, currency: 'EUR', status: args.erledigt ? 'completed' : 'pending',
+        completed_date: args.erledigt ? args.datum : null, tags: ['Claude'],
+        recurrence: (args.wiederholung as string) || 'none', ring: type === 'income' ? null : (args.ring as string) || 'muss',
+        kind: (args.art_des_betrags as string) || 'fix', flexible_until: isDay(args.kann_warten_bis) ? args.kann_warten_bis : null,
+        assigned_to: userId, created_by: userId, family_id: args.nur_fuer_mich ? null : s.familyId,
+      };
+      const { data, error } = await db.from('transactions').insert(row).select('id').single();
+      if (error) return { text: `Konnte nicht speichern: ${error.message}`, isError: true };
+      return { text: `Angelegt: ${row.date} · ${row.title} · ${type === 'income' ? '+' : '−'}${euro(args.betrag)}${row.ring ? ` · ${RING_LABEL[row.ring as Ring]}` : ''} (id ${data.id})`, data };
+    },
+  },
+  {
+    name: 'erledigt_markieren',
+    title: 'Abhaken',
+    description: 'Einen Posten als erledigt (bezahlt/erhalten) markieren oder wieder öffnen. id aus monatsplan oder ueberblick; funktioniert auch für einzelne Termine von Wiederholungen.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, erledigt: { type: 'boolean' } }, required: ['id', 'erledigt'], additionalProperties: false },
+    annotations: { ...write, idempotentHint: true },
+    run: async (args, { db, userId }) => {
+      const id = String(args.id || '');
+      const s = await load(db, userId);
+      const item = s.input.transactions.find((t) => t.id === id);
+      if (!item) return { text: `Keinen Posten mit id ${id} gefunden.`, isError: true };
+      if (item.isBudgetTransaction) return { text: 'Budgets werden nicht abgehakt – trag Ausgaben im Budget in der App ein.', isError: true };
+      const today = new Date().toISOString().slice(0, 10);
+      if (item.generatedFrom) {
+        const { error } = args.erledigt
+          ? await db.from('occurrence_completions').upsert({ occurrence_id: id, source_id: item.generatedFrom, completed_date: today, family_id: item.familyId ?? null }, { onConflict: 'occurrence_id,created_by' })
+          : await db.from('occurrence_completions').delete().eq('occurrence_id', id);
+        if (error) return { text: `Fehler: ${error.message}`, isError: true };
+      } else {
+        const { error } = await db.from('transactions').update({ status: args.erledigt ? 'completed' : 'pending', completed_date: args.erledigt ? today : null }).eq('id', id);
+        if (error) return { text: `Fehler: ${error.message}`, isError: true };
+      }
+      return { text: `${item.title} (${item.date}) ist ${args.erledigt ? 'erledigt' : 'wieder offen'}.` };
+    },
+  },
+  {
+    name: 'kontostand_setzen',
+    title: 'Kontostand setzen',
+    description: 'Aktuellen Stand von Konto, Notgroschen oder Steuer-Topf eintragen. Grundlage für „Frei bis zum Gehalt“ und Autonomie.',
+    inputSchema: { type: 'object', properties: { art: { type: 'string', enum: ['konto', 'notgroschen', 'steuer'] }, betrag: { type: 'number' } }, required: ['art', 'betrag'], additionalProperties: false },
+    annotations: { ...write, idempotentHint: true },
+    run: async (args, { db, userId }) => {
+      const kind = String(args.art);
+      if (!['konto', 'notgroschen', 'steuer'].includes(kind) || typeof args.betrag !== 'number') return { text: 'art (konto, notgroschen, steuer) und betrag sind nötig.', isError: true };
+      const s = await load(db, userId);
+      const existing = s.accountsByKind[kind]?.[0];
+      const names: Record<string, string> = { konto: 'Konto', notgroschen: 'Notgroschen', steuer: 'Steuer-Topf' };
+      const { error } = existing
+        ? await db.from('accounts').update({ balance: args.betrag }).eq('id', existing.id)
+        : await db.from('accounts').insert({ name: names[kind], kind, balance: args.betrag, family_id: s.familyId });
+      if (error) return { text: `Fehler: ${error.message}`, isError: true };
+      return { text: `${names[kind]}: ${euro(args.betrag)} gespeichert.` };
+    },
+  },
+];
+
+const INSTRUCTIONS =
+  'smartfinanz ist das Finanz-Cockpit des Haushalts. Begriffe: Frei = was nach allen Fixterminen bis zum Gehalt übrig ist; ' +
+  'Muss = zahlt ihr immer; Kann = schön, aber verschiebbar; Firma = Kosten der Selbständigkeit; Autonomie = Monate, die die Rücklagen den Muss-Ring tragen. ' +
+  'Rechne nie selbst: nutze ueberblick, monatsplan, ringe, ziele und für „Was, wenn …?“ das Werkzeug szenario. ' +
+  'Ton: du-Form, kurz, keine Angstwörter („Achtung“, „Defizit“) – lieber „weniger Polster“. Vor dem Schreiben (buchung_anlegen) Werte bestätigen lassen.';
+
+// ---------- JSON-RPC ----------
+type RpcRequest = { jsonrpc: '2.0'; id?: string | number | null; method: string; params?: Record<string, unknown> };
+
+async function handleRpc(msg: RpcRequest, ctx: { db: SupabaseClient; userId: string }) {
+  const reply = (result: unknown) => ({ jsonrpc: '2.0', id: msg.id ?? null, result });
+  const fail = (code: number, message: string) => ({ jsonrpc: '2.0', id: msg.id ?? null, error: { code, message } });
+  switch (msg.method) {
+    case 'initialize': {
+      const asked = String(msg.params?.protocolVersion || '');
+      return reply({
+        protocolVersion: SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: 'smartfinanz', title: 'smartfinanz', version: '1.0.0' },
+        instructions: INSTRUCTIONS,
+      });
+    }
+    case 'ping':
+      return reply({});
+    case 'tools/list':
+      return reply({ tools: tools.map(({ run: _r, ...t }) => t) });
+    case 'tools/call': {
+      const tool = tools.find((t) => t.name === msg.params?.name);
+      if (!tool) return fail(-32602, `Unbekanntes Werkzeug: ${msg.params?.name}`);
+      try {
+        const r = await tool.run((msg.params?.arguments as Record<string, unknown>) || {}, ctx);
+        return reply({
+          content: [{ type: 'text', text: r.text }],
+          ...(r.data !== undefined && !r.isError ? { structuredContent: { result: r.data } } : {}),
+          isError: !!r.isError,
+        });
+      } catch (e) {
+        console.error('tool error', tool.name, (e as Error).message);
+        return reply({ content: [{ type: 'text', text: `Fehler: ${(e as Error).message}` }], isError: true });
+      }
+    }
+    default:
+      return msg.id === undefined || msg.id === null ? null : fail(-32601, `Methode nicht unterstützt: ${msg.method}`);
+  }
+}
+
+export interface McpConfig {
+  supabaseUrl: string;
+  anonKey: string;
+  /** Öffentliche Adresse des MCP-Endpunkts, z. B. https://financebaby.netlify.app/mcp */
+  publicMcpUrl: string;
+  createClient: (url: string, key: string, options: Record<string, unknown>) => SupabaseClient;
+  fetch?: typeof fetch;
+}
+
+/** Erzeugt den HTTP-Handler (Web-Standard Request → Response). */
+export function createMcpHandler(cfg: McpConfig) {
+  const origin = new URL(cfg.publicMcpUrl).origin;
+  const issuer = `${cfg.supabaseUrl}/auth/v1`;
+  const resourceMetadataUrl = `${origin}/.well-known/oauth-protected-resource${new URL(cfg.publicMcpUrl).pathname}`;
+  const doFetch = cfg.fetch || fetch;
+
+  const unauthorized = (description = 'Anmeldung nötig') =>
+    json({ error: 'invalid_token', error_description: description }, 401, {
+      'WWW-Authenticate': `Bearer realm="smartfinanz", resource_metadata="${resourceMetadataUrl}", error="invalid_token", error_description="${description}"`,
+    });
+
+  return async (req: Request): Promise<Response> => {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    const path = new URL(req.url).pathname;
+
+    // RFC 9728: Metadaten der geschützten Ressource
+    if (path.startsWith('/.well-known/oauth-protected-resource')) {
+      return json({
+        resource: cfg.publicMcpUrl,
+        authorization_servers: [issuer],
+        bearer_methods_supported: ['header'],
+        scopes_supported: ['openid', 'email', 'profile'],
+        resource_name: 'smartfinanz',
+        resource_documentation: `${origin}/#/profil`,
+      });
+    }
+    // Für Clients, die den Authorization Server auf derselben Domain suchen
+    if (path.startsWith('/.well-known/oauth-authorization-server') || path.startsWith('/.well-known/openid-configuration')) {
+      const upstream = await doFetch(`${cfg.supabaseUrl}/.well-known/oauth-authorization-server/auth/v1`);
+      return json(await upstream.json(), upstream.status);
+    }
+
+    if (req.method === 'GET' || req.method === 'DELETE') {
+      return json({ error: 'Dieser Server antwortet nur auf POST (zustandsloses Streamable HTTP).' }, 405, { Allow: 'POST, OPTIONS' });
+    }
+    if (req.method !== 'POST') return json({ error: 'Methode nicht erlaubt' }, 405);
+
+    const token = req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!token) return unauthorized();
+    const db = cfg.createClient(cfg.supabaseUrl, cfg.anonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await db.auth.getUser(token);
+    if (userError || !userData?.user) return unauthorized('Token ungültig oder abgelaufen');
+    const ctx = { db, userId: userData.user.id };
+
+    let body: RpcRequest | RpcRequest[];
+    try {
+      body = await req.json();
+    } catch {
+      return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Ungültiges JSON' } }, 400);
+    }
+    const messages = Array.isArray(body) ? body : [body];
+    const replies = (await Promise.all(messages.map((m) => handleRpc(m, ctx)))).filter(Boolean);
+    if (replies.length === 0) return new Response(null, { status: 202, headers: CORS });
+    return json(Array.isArray(body) ? replies : replies[0]);
+  };
+}

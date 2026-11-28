@@ -7,7 +7,7 @@
  * - Ausgaben haben einen Ring (muss | kann | firma); fehlt er, zählt die Ausgabe als "muss".
  * - Budget-Buchungen (isBudgetTransaction) planen einen Betrag; bezahlt ist, was im Budget als ausgegeben steht.
  */
-import type { Budget, Ring, Transaction } from '../types';
+import type { Budget, Ring, Transaction } from './types.ts';
 
 export const RINGS: Ring[] = ['muss', 'kann', 'firma'];
 

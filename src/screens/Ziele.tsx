@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../app/FinanceContext';
-import { autonomy } from '../services/forecast';
+import { autonomy } from '../core/forecast';
 import { AccountKind, ACCOUNT_LABELS } from '../hooks/useAccounts';
 import { Card, FieldLabel, Pill, PrimaryButton, ScreenTitle, Sheet } from '../ui/Glass';
 import { SingleRing } from '../ui/RingStack';

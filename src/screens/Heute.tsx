@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../app/FinanceContext';
-import { freeUntilPayday, monthKey, ringSummary, upcoming, ForecastItem } from '../services/forecast';
+import { freeUntilPayday, monthKey, ringSummary, upcoming, ForecastItem } from '../core/forecast';
 import { Card, Divider, Dot, Pill, RING_COLOR, RING_LABEL, RING_TEXT, PrimaryButton, Sheet, FieldLabel } from '../ui/Glass';
 import { RingStack } from '../ui/RingStack';
-import { IconCheck } from '../ui/icons';
+import { IconCheck, IconChevronRight, IconSparkle } from '../ui/icons';
+import { autonomy } from '../core/forecast';
 import { dayNum, euro, initials, monthShort, parseEuro, todayLabel } from '../ui/format';
 import type { Transaction } from '../types';
 
@@ -39,6 +40,30 @@ export const ItemRow = ({ item, onOpen, onToggle }: {
     </div>
   );
 };
+
+/** Fragen aus den eigenen Daten (Regeln aus dem Konzept: max. 8 Wörter, feste Anfänge). */
+const suggestQuestions = (f: ReturnType<typeof useFinance>): string[] => {
+  const today = new Date();
+  const horizon = new Date(today.getFullYear(), today.getMonth() + 3, 1).toISOString().slice(0, 10);
+  const incomes = new Map<string, number>();
+  for (const t of f.forecastInput.transactions) {
+    if (t.type === 'income' && t.date && t.date <= horizon) incomes.set(t.title, (incomes.get(t.title) || 0) + Math.abs(t.amount));
+  }
+  const sources = [...incomes.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  const nonSalary = sources.find((s) => !/gehalt|lohn/i.test(s));
+  const goal = f.projects.find((p) => p.status === 'active');
+  const a = autonomy(f.forecastInput);
+  const qs: string[] = [];
+  if (nonSalary) qs.push(`Was, wenn ${nonSalary} morgen wegbricht?`);
+  if (a.months === null || a.months < 6) qs.push('Wie viele Monate wären wir unabhängig?');
+  if (goal) qs.push(`Geht sich ${goal.title} aus?`);
+  if (qs.length < 3) qs.push('Was bringt ein Sparmonat im Kann-Ring?');
+  if (qs.length < 3) qs.push('Reicht der Topf für die nächste SVS?');
+  return qs.slice(0, 3);
+};
+
+const askClaudeUrl = (q: string) =>
+  `https://claude.ai/new?q=${encodeURIComponent(`${q} Nutze bitte den smartfinanz-Konnektor und rechne mit dem Werkzeug szenario.`)}`;
 
 export const Heute = ({ onEdit, goRinge, goProfil }: {
   onEdit: (t: Transaction) => void; goRinge: () => void; goProfil: () => void;
@@ -114,6 +139,20 @@ export const Heute = ({ onEdit, goRinge, goProfil }: {
           ))}
         </div>
       </div>
+
+      <Card className="rounded-[26px] p-3.5 flex flex-col gap-2">
+        <div className="flex items-center gap-2 px-0.5">
+          <span className="text-[#D7A8FF]"><IconSparkle /></span>
+          <span className="text-[15px] font-bold">Frag dein Geld</span>
+          <button type="button" onClick={goProfil} className="ml-auto text-xs text-ink-muted hover:text-ink">mit Claude, aus euren Zahlen</button>
+        </div>
+        {suggestQuestions(f).map((q) => (
+          <a key={q} href={askClaudeUrl(q)} target="_blank" rel="noopener noreferrer"
+            className="glass-inset flex items-center gap-2.5 px-3.5 py-3 rounded-2xl text-[14px] font-semibold text-ink hover:bg-white/[.12] transition-colors min-h-[44px]">
+            <span className="flex-1">{q}</span><IconChevronRight className="text-ink-faint" />
+          </a>
+        ))}
+      </Card>
 
       <Card className="rounded-[26px] overflow-hidden">
         <div className="px-4 pt-3.5 pb-1 text-[15px] font-bold">Als Nächstes</div>
