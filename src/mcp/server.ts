@@ -11,6 +11,9 @@ import { autonomy, freeUntilPayday, monthKey, monthSummary, ringSummary, upcomin
 import { runScenario, type ScenarioChange } from '../core/scenario.ts';
 import { afterSpending, spielraum } from '../core/spielraum.ts';
 import { learnPattern } from '../core/bank.ts';
+import { CATEGORIES, canonicalCategory } from '../core/categories.ts';
+
+const CAT_HINT = `Feste Liste, bitte genau so: ${CATEGORIES.map((c) => c.name).join(', ')}. Für wen (Finn, Tristan, Loki …) gehört ins Feld person, nicht in die Kategorie.`;
 
 const SUPPORTED_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
@@ -248,7 +251,7 @@ const tools: Tool[] = [
         art: { type: 'string', enum: ['expense', 'income'] },
         datum: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
         ring: { type: 'string', enum: ['muss', 'kann', 'firma'], description: 'Nur für Ausgaben. Muss = zahlt ihr immer, Kann = verschiebbar, Firma = Kosten der Selbständigkeit' },
-        kategorie: { type: 'string' },
+        kategorie: { type: 'string', description: CAT_HINT },
         wiederholung: { type: 'string', enum: ['none', 'monthly', 'quarterly', 'yearly'] },
         art_des_betrags: { type: 'string', enum: ['fix', 'schwankt'] },
         kann_warten_bis: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
@@ -267,7 +270,7 @@ const tools: Tool[] = [
       const type = args.art as 'expense' | 'income';
       const row = {
         title: args.titel.trim(), amount: signedAmount(args.betrag, type), type,
-        category: (typeof args.kategorie === 'string' && args.kategorie.trim()) || args.titel.trim(),
+        category: canonicalCategory(typeof args.kategorie === 'string' ? args.kategorie : '', { group: type === 'income' ? 'einnahme' : 'ausgabe', area: args.ring === 'firma' ? 'firma' : 'privat' }),
         date: args.datum, currency: 'EUR', status: args.erledigt ? 'completed' : 'pending',
         completed_date: args.erledigt ? args.datum : null, tags: ['Claude'],
         recurrence: (args.wiederholung as string) || 'none', ring: type === 'income' ? null : (args.ring as string) || 'muss',
@@ -388,7 +391,7 @@ const tools: Tool[] = [
       type: 'object',
       properties: {
         id: { type: 'string' }, art: { type: 'string', enum: ['budget', 'ausgabe', 'einnahme', 'umbuchung', 'ignorieren'] },
-        budget: { type: 'string' }, kategorie: { type: 'string' }, ring: { type: 'string', enum: ['muss', 'kann', 'firma'] },
+        budget: { type: 'string' }, kategorie: { type: 'string', description: CAT_HINT }, ring: { type: 'string', enum: ['muss', 'kann', 'firma'] },
         person: { type: 'string', description: 'Name aus Personen/Bereiche, z. B. Finn, Alex, Klickwerk' }, merken: { type: 'boolean' },
       },
       required: ['id', 'art'], additionalProperties: false,
@@ -412,6 +415,7 @@ const tools: Tool[] = [
         budgetId = b.id; ring = b.ring; category = b.name;
       }
       if (kind === 'transfer') category = 'Umbuchung';
+      else if (kind === 'expense' || kind === 'income') category = canonicalCategory(category, { group: kind === 'income' ? 'einnahme' : 'ausgabe', area: ring === 'firma' ? 'firma' : 'privat' });
       let personId: string | null = null;
       if (typeof args.person === 'string' && args.person) {
         const { data: ps } = await db.from('household_people').select('id, name');

@@ -5,6 +5,10 @@ import { learnPattern } from '../core/bank';
 import { Dot, FieldLabel, RING_COLOR, RING_LABEL, Segmented, Sheet, Toggle } from '../ui/Glass';
 import { dayNum, euro, monthShort } from '../ui/format';
 import type { Ring } from '../types';
+import { CategoryPicker } from '../ui/CategoryPicker';
+import { findCategory } from '../core/categories';
+
+export const PROJECTS = ['Klickwerk allgemein', 'HypeRate', 'ElevenLabs Voices', 'Kundenprojekte'];
 
 export type AssignKind = 'budget' | 'expense' | 'income' | 'transfer';
 
@@ -34,6 +38,7 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
   const [personId, setPersonId] = useState('');
   const [learn, setLearn] = useState(true);
   const [project, setProject] = useState('');
+  const [incomeArea, setIncomeArea] = useState<'privat' | 'firma'>('privat');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -45,10 +50,19 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
     setRing(target.ring || 'kann');
     setPersonId(target.personId || '');
     setProject(target.project || '');
+    setIncomeArea(target.project || target.ring === 'firma' || findCategory(target.category)?.area === 'firma' ? 'firma' : 'privat');
     setLearn(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.id]);
 
+  const area: 'privat' | 'firma' = kind === 'income' ? incomeArea : ring === 'firma' ? 'firma' : 'privat';
+  const isFirma = (kind === 'expense' || kind === 'income') && area === 'firma';
+  // Kategorie passt nicht mehr zu Ausgabe/Einnahme oder Privat/Firma → neu wählen
+  useEffect(() => {
+    const d = findCategory(category);
+    if (d && (d.area !== area || d.group !== (kind === 'income' ? 'einnahme' : 'ausgabe'))) setCategory('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [area, kind]);
   const valid = kind === 'budget' ? !!budgetId : kind === 'transfer' || category.trim().length > 0;
 
   const save = async () => {
@@ -59,9 +73,9 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
       kind_of: kind,
       budget_id: kind === 'budget' ? budgetId || null : null,
       category: kind === 'budget' ? budget?.name || null : kind === 'transfer' ? 'Umbuchung' : category.trim() || null,
-      ring: kind === 'budget' ? budget?.ring || null : kind === 'expense' ? ring : null,
-      person_id: kind === 'budget' ? budget?.personId || null : personId || null,
-      project: kind === 'expense' || kind === 'income' ? project.trim() || null : null,
+      ring: kind === 'budget' ? budget?.ring || null : kind === 'expense' ? ring : kind === 'income' && isFirma ? 'firma' : null,
+      person_id: kind === 'budget' ? budget?.personId || null : isFirma ? null : personId || null,
+      project: isFirma ? project || 'Klickwerk allgemein' : null,
     }, { learn, familyId: f.family.userFamilyId });
     await f.bank.reload();
     setSaving(false);
@@ -87,28 +101,34 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
                 {budgets.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select></label>
           )}
-          {(kind === 'expense' || kind === 'income') && (
-            <>
-              <label><FieldLabel>Kategorie</FieldLabel>
-                <input className="field" value={category} placeholder={kind === 'income' ? 'z. B. Umsatz Klickwerk' : 'z. B. Haus & Garten'} onChange={(e) => setCategory(e.target.value)} /></label>
-              {kind === 'expense' && (
-                <div><FieldLabel>Welcher Ring?</FieldLabel>
-                  <Segmented label="Ring" value={ring} onChange={setRing}
-                    options={(['muss', 'kann', 'firma'] as Ring[]).map((r) => ({ value: r, label: <><Dot color={RING_COLOR[r]} />{RING_LABEL[r]}</> }))} /></div>
-              )}
-              {f.people.people.length > 0 && (
-                <label><FieldLabel>Für wen / Bereich</FieldLabel>
-                  <select className="field" value={personId} onChange={(e) => setPersonId(e.target.value)}>
-                    <option value="">Haushalt allgemein</option>
-                    {f.people.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select></label>
-              )}
-            </>
+          {kind === 'expense' && (
+            <div><FieldLabel>Welcher Ring?</FieldLabel>
+              <Segmented label="Ring" value={ring} onChange={setRing}
+                options={(['muss', 'kann', 'firma'] as Ring[]).map((r) => ({ value: r, label: <><Dot color={RING_COLOR[r]} />{RING_LABEL[r]}</> }))} /></div>
+          )}
+          {kind === 'income' && (
+            <div><FieldLabel>Wohin gehört das Geld?</FieldLabel>
+              <Segmented label="Bereich" value={incomeArea} onChange={setIncomeArea} options={[{ value: 'privat', label: 'Privat' }, { value: 'firma', label: 'Firma' }]} /></div>
           )}
           {(kind === 'expense' || kind === 'income') && (
-            <label><FieldLabel>Firmenprojekt (falls Firma)</FieldLabel>
-              <input className="field" list="sf-projects" value={project} placeholder="z. B. HypeRate" onChange={(e) => setProject(e.target.value)} />
-              <datalist id="sf-projects">{['HypeRate', 'ElevenLabs Voices', 'Kundenprojekte', 'Klickwerk allgemein'].map((p) => <option key={p} value={p} />)}</datalist></label>
+            <div><FieldLabel>Kategorie</FieldLabel>
+              <CategoryPicker value={category} onChange={setCategory} group={kind === 'income' ? 'einnahme' : 'ausgabe'} area={area} /></div>
+          )}
+          {isFirma && (
+            <div><FieldLabel>Projekt</FieldLabel>
+              <div className="flex flex-wrap gap-2">
+                {PROJECTS.map((p) => (
+                  <button key={p} type="button" onClick={() => setProject(p)} aria-pressed={(project || 'Klickwerk allgemein') === p}
+                    className={`min-h-[40px] px-3.5 rounded-full text-[14px] font-semibold border ${(project || 'Klickwerk allgemein') === p ? 'bg-white/90 text-black border-white' : 'bg-white/[.06] border-white/[.12]'}`}>{p}</button>
+                ))}
+              </div></div>
+          )}
+          {(kind === 'expense' || kind === 'income') && !isFirma && f.people.people.filter((p) => p.kind !== 'firma').length > 0 && (
+            <label><FieldLabel>Für wen</FieldLabel>
+              <select className="field" value={personId} onChange={(e) => setPersonId(e.target.value)}>
+                <option value="">Haushalt allgemein</option>
+                {f.people.people.filter((p) => p.kind !== 'firma').map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select></label>
           )}
           {kind === 'transfer' && <div className="text-[13px] text-ink-muted mx-1">Geld zwischen euren eigenen Konten. Zählt nicht als Ausgabe.</div>}
           <div className="flex items-center gap-3 mx-1">

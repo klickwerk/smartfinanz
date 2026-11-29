@@ -15,12 +15,12 @@ describe('classifyForYear', () => {
     expect(classifyForYear(t('FA Österreich - Niederösterreich', 280.5, 'Familienbeihilfe 09/26'))).toMatchObject({ group: 'einnahme', category: 'Familienbeihilfe' });
     expect(classifyForYear(t('Eleven Labs Inc.', 420, 'ELEVENLABS 3 LAUREN'))).toMatchObject({ area: 'firma', project: 'ElevenLabs Voices' });
     expect(classifyForYear(t('Apple Inc', 129, 'PURP:DEVELOPER PROCEEDS'))).toMatchObject({ project: 'HypeRate' });
-    expect(classifyForYear(t('Schaumstoff Muller GmbH', 1629, 'Gehalt 09/2026')).category).toBe('Gehalt Schaumstoff Müller');
+    expect(classifyForYear(t('Schaumstoff Muller GmbH', 1629, 'Gehalt 09/2026')).category).toBe('Gehalt');
   });
   it('Ausgaben', () => {
     expect(classifyForYear(t('Hofer', -21.63)).category).toBe('Lebensmittel & Drogerie');
     expect(classifyForYear(t('Proceed Collection Services GmbH', -27.04)).category).toBe('Schulden & Raten');
-    expect(classifyForYear(t('Sozialversicherungsanstalt der Selbstandigen', -270))).toMatchObject({ category: 'Firma: SVS', area: 'firma' });
+    expect(classifyForYear(t('Sozialversicherungsanstalt der Selbstandigen', -270))).toMatchObject({ category: 'SVS', area: 'firma' });
     expect(classifyForYear(t('Irgendwer', -5)).category).toBe('Sonstiges');
   });
 });

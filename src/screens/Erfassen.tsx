@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { CategoryPicker } from '../ui/CategoryPicker';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../app/FinanceContext';
 import { Card, Divider, Dot, FieldLabel, RING_COLOR, RING_LABEL, Segmented, Sheet, Toggle } from '../ui/Glass';
@@ -33,10 +34,6 @@ const ErfassenForm = ({ editing, onClose }: { editing: Transaction | null; onClo
   const [personId, setPersonId] = useState<string>(source?.personId || '');
   const [saving, setSaving] = useState(false);
 
-  const categories = useMemo(
-    () => [...new Set(f.tx.allTransactions.filter((t) => !t.isBudgetTransaction).map((t) => t.category).filter(Boolean))].sort(),
-    [f.tx.allTransactions],
-  );
   const people = f.family.availableMembers.filter((m) => m.id !== 'overall');
   const value = parseEuro(amount);
   const valid = title.trim() && value > 0 && date;
@@ -108,17 +105,13 @@ const ErfassenForm = ({ editing, onClose }: { editing: Transaction | null; onClo
         <Segmented label="Wiederholung" value={recurrence} onChange={setRecurrence}
           options={[{ value: 'none', label: 'Einmal' }, { value: 'monthly', label: 'Monatlich' }, { value: 'quarterly', label: 'Quartal' }, { value: 'yearly', label: 'Jährlich' }]} /></div>
 
+      <div><FieldLabel>Kategorie</FieldLabel>
+        <CategoryPicker value={category} onChange={setCategory} group={type === 'income' ? 'einnahme' : 'ausgabe'} area={type === 'expense' && ring === 'firma' ? 'firma' : 'privat'} /></div>
+
       <Card className="overflow-hidden">
         <label className="flex items-center gap-3 px-4 py-2 text-[15px]">
           <span className="flex-1">Wann</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="!bg-transparent !border-0 !p-0 text-right text-ink-muted" />
-        </label>
-        <Divider />
-        <label className="flex items-center gap-3 px-4 py-2 text-[15px]">
-          <span className="flex-1">Kategorie</span>
-          <input list="sf-categories" value={category} placeholder={title || 'z. B. Wohnen'} onChange={(e) => setCategory(e.target.value)}
-            className="bg-transparent border-0 outline-none text-right text-ink-muted min-h-[40px] w-1/2" />
-          <datalist id="sf-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         </label>
         {people.length > 0 && (
           <>

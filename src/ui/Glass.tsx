@@ -112,7 +112,7 @@ export const Sheet = ({ open, onClose, title, children, actions }: {
     <div className="fixed inset-0 z-50 flex items-end tab:items-center justify-center">
       <button type="button" aria-label="Schließen" onClick={onClose} className="absolute inset-0 bg-black/70" />
       <div role="dialog" aria-modal="true" aria-label={title}
-        className="relative w-full tab:max-w-[480px] max-h-[92vh] overflow-y-auto rounded-t-[28px] tab:rounded-[28px] bg-[#111114]/95 border border-white/[.14] shadow-[inset_0_1px_0_rgba(255,255,255,.18)] px-[18px] pt-3 pb-[max(20px,env(safe-area-inset-bottom))] animate-slide-up tab:animate-scale-in">
+        className="relative w-full tab:max-w-[480px] max-h-[92vh] overflow-y-auto rounded-t-[28px] tab:rounded-[28px] bg-[#141418] border border-white/[.14] shadow-[inset_0_1px_0_rgba(255,255,255,.18)] px-[18px] pt-3 pb-[max(20px,env(safe-area-inset-bottom))] animate-slide-up tab:animate-scale-in">
         <div className="w-9 h-[5px] rounded-full bg-white/30 mx-auto mb-2 tab:hidden" />
         <div className="flex items-center justify-between min-h-[44px]">
           <button type="button" onClick={onClose} className="text-link text-[16px] min-h-[44px] pr-2">Abbrechen</button>

@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CategoryPicker } from '../ui/CategoryPicker';
+import { findCategory } from '../core/categories';
 import { useFinance } from '../app/FinanceContext';
-import { loadMonth, loadProgress, saveHistoryEdit, setReviewed } from '../app/review';
+import { acceptClaudeSuggestions, claudeSuggestions, loadMonth, loadProgress, saveHistoryEdit, setReviewed } from '../app/review';
 import { confidence, reviewOrder, type MonthProgress, type ReviewItem } from '../core/review';
 import { Card, FieldLabel, ScreenTitle, Segmented, Sheet, Toggle } from '../ui/Glass';
 import { IconCheck } from '../ui/icons';
 import { dayNum, euro, monthShort } from '../ui/format';
-import { AssignSheet, type AssignTarget } from './AssignSheet';
+import { AssignSheet, PROJECTS, type AssignTarget } from './AssignSheet';
 
 const monthName = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
-const CATEGORIES_HINT = ['Lebensmittel & Drogerie', 'Haus: Anschaffungen & Renovierung', 'Mobilität', 'Freizeit & Unternehmungen', 'Kinder & Games', 'Abos privat', 'Gesundheit', 'Versicherungen', 'Schulden & Raten', 'An Alex', 'Tristan', 'Firma: Software, Geräte & Internet', 'Firma: SVS', 'Kunden & Plattformen', 'Sonstiges'];
 
-const Chip = ({ children, tone }: { children: React.ReactNode; tone?: 'warn' | 'firma' }) => (
-  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-semibold ${tone === 'warn' ? 'bg-[rgba(246,207,122,.18)] text-firma-light' : tone === 'firma' ? 'bg-[rgba(246,207,122,.12)] text-[#F6CF7A]' : 'bg-white/[.10] text-ink-soft'}`}>{children}</span>
+const Chip = ({ children, tone }: { children: React.ReactNode; tone?: 'warn' | 'firma' | 'claude' }) => (
+  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-semibold ${tone === 'claude' ? 'bg-[rgba(191,90,242,.22)] text-[#E5C6FF]' : tone === 'warn' ? 'bg-[rgba(246,207,122,.18)] text-firma-light' : tone === 'firma' ? 'bg-[rgba(246,207,122,.12)] text-[#F6CF7A]' : 'bg-white/[.10] text-ink-soft'}`}>{children}</span>
 );
 
 /** Bearbeiten einer importierten Buchung (Verlauf). */
@@ -26,9 +27,15 @@ const HistorySheet = ({ item, onClose, onSaved }: { item: ReviewItem | null; onC
     if (!item) return;
     setGroup(item.group); setCategory(item.category || ''); setArea(item.area); setProject(item.project || ''); setLearn(true);
   }, [item]);
+  // Kategorie passt nicht mehr zu Art oder Bereich → neu wählen
+  useEffect(() => {
+    const d = findCategory(category);
+    if (d && (d.area !== area || d.group !== group)) setCategory('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [area, group]);
   if (!item) return null;
   const save = async () => {
-    const others = await saveHistoryEdit(item, { group, category, area, project: project.trim() || null }, learn, f.family.userFamilyId);
+    const others = await saveHistoryEdit(item, { group, category, area, project: area === 'firma' ? project || 'Klickwerk allgemein' : null }, learn, f.family.userFamilyId);
     onSaved(others);
     onClose();
   };
@@ -43,15 +50,18 @@ const HistorySheet = ({ item, onClose, onSaved }: { item: ReviewItem | null; onC
       <Segmented label="Art" value={group} onChange={setGroup} options={[{ value: 'ausgabe', label: 'Ausgabe' }, { value: 'einnahme', label: 'Einnahme' }, { value: 'transfer', label: 'Umbuchung' }]} />
       {group !== 'transfer' && (
         <>
-          <label><FieldLabel>Kategorie</FieldLabel>
-            <input className="field" list="pruef-cats" value={category} onChange={(e) => setCategory(e.target.value)} />
-            <datalist id="pruef-cats">{CATEGORIES_HINT.map((c) => <option key={c} value={c} />)}</datalist></label>
           <div><FieldLabel>Bereich</FieldLabel>
             <Segmented label="Bereich" value={area} onChange={setArea} options={[{ value: 'privat', label: 'Privat' }, { value: 'firma', label: 'Firma' }]} /></div>
+          <div><FieldLabel>Kategorie</FieldLabel>
+            <CategoryPicker value={category} onChange={setCategory} group={group === 'einnahme' ? 'einnahme' : 'ausgabe'} area={area} /></div>
           {area === 'firma' && (
-            <label><FieldLabel>Projekt</FieldLabel>
-              <input className="field" list="pruef-projects" value={project} placeholder="z. B. HypeRate" onChange={(e) => setProject(e.target.value)} />
-              <datalist id="pruef-projects">{['HypeRate', 'ElevenLabs Voices', 'Kundenprojekte', 'Klickwerk allgemein'].map((p) => <option key={p} value={p} />)}</datalist></label>
+            <div><FieldLabel>Projekt</FieldLabel>
+              <div className="flex flex-wrap gap-2">
+                {PROJECTS.map((p) => (
+                  <button key={p} type="button" onClick={() => setProject(p)} aria-pressed={(project || 'Klickwerk allgemein') === p}
+                    className={`min-h-[40px] px-3.5 rounded-full text-[14px] font-semibold border ${(project || 'Klickwerk allgemein') === p ? 'bg-white/90 text-black border-white' : 'bg-white/[.06] border-white/[.12]'}`}>{p}</button>
+                ))}
+              </div></div>
           )}
         </>
       )}
@@ -74,6 +84,15 @@ export const Pruefen = () => {
   const [bankTarget, setBankTarget] = useState<{ item: ReviewItem; t: AssignTarget } | null>(null);
   const [histTarget, setHistTarget] = useState<ReviewItem | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [suggested, setSuggested] = useState(0);
+  useEffect(() => { claudeSuggestions().then(setSuggested).catch(() => setSuggested(0)); }, []);
+  const acceptAll = async () => {
+    await acceptClaudeSuggestions();
+    setNote(`${suggested} Vorschläge übernommen.`);
+    setSuggested(0);
+    refreshProgress();
+    if (month) loadMonth(month).then(setItems);
+  };
   const touch = useRef<{ x: number; id: string } | null>(null);
 
   const refreshProgress = useCallback(() => loadProgress().then((p) => {
@@ -150,6 +169,14 @@ export const Pruefen = () => {
         {!progress && <div className="h-[44px] w-full skeleton rounded-2xl" />}
       </div>
 
+      {suggested > 0 && (
+        <Card className="p-4 flex flex-col gap-2 border-[rgba(191,90,242,.35)]">
+          <div className="text-[16px] font-bold">✨ Claude hat {suggested.toLocaleString('de-AT')} Buchungen vorsortiert</div>
+          <div className="text-[13px] text-ink-muted leading-relaxed">Zum Beispiel Umbuchungen zwischen Revolut und Pro, Bankgebühren, Bäckerei & Too Good To Go oder Firmen-Software. Sie sind in der Liste lila markiert. Du kannst sie einzeln ansehen oder alle auf einmal übernehmen.</div>
+          <button type="button" onClick={acceptAll} className="min-h-[46px] rounded-2xl bg-[rgba(191,90,242,.28)] text-[#F0DDFF] font-bold">Alle {suggested.toLocaleString('de-AT')} übernehmen</button>
+        </Card>
+      )}
+
       {month && cur && (
         <Card className="p-4 flex flex-col gap-2.5">
           <div className="flex items-baseline gap-2 flex-wrap">
@@ -199,6 +226,7 @@ export const Pruefen = () => {
                   <div className="text-[15px] font-semibold truncate">{i.counterparty || i.remittance || 'Buchung'}</div>
                   <div className="flex flex-wrap gap-1 mt-0.5">
                     {c === 'unsicher' && !i.reviewedAt && <Chip tone="warn">unsicher</Chip>}
+                    {i.by === 'claude' && !i.reviewedAt && <Chip tone="claude">✨ Vorschlag</Chip>}
                     <Chip>{i.group === 'transfer' ? 'Umbuchung' : i.category || 'ohne Kategorie'}</Chip>
                     {i.group !== 'transfer' && <Chip tone={i.area === 'firma' ? 'firma' : undefined}>{i.area === 'firma' ? 'Firma' : 'Privat'}</Chip>}
                     {i.project && <Chip>{i.project}</Chip>}

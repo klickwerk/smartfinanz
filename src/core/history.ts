@@ -5,7 +5,8 @@
  * Umbuchungen zwischen eigenen Konten zählen nirgends mit, damit nichts doppelt erscheint.
  * Reihenfolge: Sonderfälle → Regeln für (auch ältere) Empfänger → Regeln des Rechenkerns (bank.ts).
  */
-import { classify } from './bank.ts';
+import { classifyRaw } from './bank.ts';
+import { canonicalCategory } from './categories.ts';
 
 export type YearGroup = 'einnahme' | 'ausgabe' | 'transfer';
 export type YearArea = 'privat' | 'firma';
@@ -70,6 +71,11 @@ const MAP: Record<string, string> = {
 };
 
 export function classifyForYear(tx: { amount: number; counterparty: string | null; remittance: string | null; date: string }): YearClass {
+  const c = classifyForYearRaw(tx);
+  return { ...c, category: canonicalCategory(c.category, c) };
+}
+
+function classifyForYearRaw(tx: { amount: number; counterparty: string | null; remittance: string | null; date: string }): YearClass {
   const text = `${tx.counterparty || ''} ${tx.remittance || ''}`.toLowerCase();
   if (/familienbeihilfe/.test(text)) return { group: 'einnahme', category: 'Familienbeihilfe', area: 'privat', project: null };
   if (/fa österreich|fa oesterreich|finanzamt/.test(text) && tx.amount > 0) return { group: 'einnahme', category: 'Steuer-Rückzahlung', area: 'privat', project: null };
@@ -83,7 +89,7 @@ export function classifyForYear(tx: { amount: number; counterparty: string | nul
     if (rule.group === 'einnahme' && tx.amount < 0) return { group: 'ausgabe', category: rule.category, area: rule.area, project: rule.project };
     return { group: rule.group, category: rule.category, area: rule.area, project: rule.project };
   }
-  const c = classify({ external_key: '', booking_date: tx.date, amount: tx.amount, currency: 'EUR', counterparty: tx.counterparty, remittance: tx.remittance, status: 'BOOK' }, { rules: [], planned: [] });
+  const c = classifyRaw({ external_key: '', booking_date: tx.date, amount: tx.amount, currency: 'EUR', counterparty: tx.counterparty, remittance: tx.remittance, status: 'BOOK' }, { rules: [], planned: [] });
   if (c) {
     if (c.kind === 'transfer' || c.category === 'Cashback') return { group: 'transfer', category: 'Umbuchung', area: 'privat', project: null };
     if (c.kind === 'income' && tx.amount > 0) return { group: 'einnahme', category: c.project ? `Firma: ${c.project}` : c.category || 'Sonstige Einnahmen', area: c.project || c.ring === 'firma' ? 'firma' : 'privat', project: c.project || null };

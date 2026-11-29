@@ -103,7 +103,7 @@ describe('classify', () => {
   });
   it('gelernte Regeln haben Vorrang', () => {
     const rules = [{ pattern: 'psa oenb', kind_of: 'expense' as const, category: 'Gebühren', ring: 'muss' as const }];
-    expect(classify(tx('PSA OeNB', -60), { rules, planned })).toMatchObject({ kind: 'expense', category: 'Gebühren', by: 'gelernt' });
+    expect(classify(tx('PSA OeNB', -60), { rules, planned })).toMatchObject({ kind: 'expense', category: 'Bankgebühren', by: 'gelernt' });
   });
   it('unbekannt bleibt offen', () => {
     expect(classify(tx('Irgendwer GmbH', -12), ctx)).toBeNull();

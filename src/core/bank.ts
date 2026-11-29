@@ -2,6 +2,7 @@
  * Bankumsätze (Enable Banking, AIS) normalisieren und mit geplanten Posten abgleichen.
  * Rein und ohne Imports außer Typen – läuft in der App, in Edge Functions und in Tests.
  */
+import { canonicalCategory } from './categories.ts';
 import type { Transaction } from './types.ts';
 
 export interface BankTx {
@@ -194,6 +195,14 @@ export function matchRecurring(tx: BankTx, planned: Transaction[]): Transaction 
  * Gibt null zurück, wenn nichts passt (dann entscheidet der Mensch oder Claude).
  */
 export function classify(tx: BankTx, ctx: { rules: LearnedRule[]; planned: Transaction[] }): Classification | null {
+  const c = classifyRaw(tx, ctx);
+  if (!c || !c.category || c.kind === 'transfer') return c;
+  const group = c.kind === 'income' || (c.kind === 'plan' && tx.amount > 0) ? 'einnahme' : 'ausgabe';
+  return { ...c, category: canonicalCategory(c.category, { group, area: c.ring === 'firma' || c.project ? 'firma' : 'privat', project: c.project }) };
+}
+
+/** Wie classify, aber mit den Kategorienamen der Regeln (für den Verlaufs-Import). */
+export function classifyRaw(tx: BankTx, ctx: { rules: LearnedRule[]; planned: Transaction[] }): Classification | null {
   const text = haystack(tx);
   const learned = ctx.rules.find((r) => text.includes(r.pattern.toLowerCase().trim()));
   if (learned) {

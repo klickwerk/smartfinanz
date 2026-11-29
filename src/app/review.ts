@@ -111,3 +111,24 @@ export async function reviewCounts(): Promise<{ month: number; total: number; al
   ]);
   return { month: m.count || 0, total: (b.count || 0) + (h.count || 0), all: (ab.count || 0) + (ah.count || 0) };
 }
+
+/** Offene Vorschläge von Claude (noch nicht geprüft). */
+export async function claudeSuggestions(): Promise<number> {
+  const [b, h] = await Promise.all([
+    supabase.from('bank_transactions').select('id', { count: 'exact', head: true }).eq('classified_by', 'claude').is('reviewed_at', null),
+    supabase.from('history_transactions').select('id', { count: 'exact', head: true }).eq('edited_by', 'claude').is('reviewed_at', null),
+  ]);
+  return (b.count || 0) + (h.count || 0);
+}
+
+/** Alle offenen Claude-Vorschläge auf einmal übernehmen (als geprüft markieren). */
+export async function acceptClaudeSuggestions() {
+  const at = new Date().toISOString();
+  const [b, h] = await Promise.all([
+    supabase.from('bank_transactions').update({ reviewed_at: at }).eq('classified_by', 'claude').is('reviewed_at', null),
+    supabase.from('history_transactions').update({ reviewed_at: at }).eq('edited_by', 'claude').is('reviewed_at', null),
+  ]);
+  if (b.error || h.error) throw new Error((b.error || h.error)!.message);
+  invalidateYearRows();
+  invalidateFirmaRows();
+}
