@@ -49,7 +49,8 @@ const FabButton = ({ onClick, size = 62 }: { onClick: () => void; size?: number 
 
 export const MemberChips = () => {
   const { family, person, setPerson, people } = useFinance();
-  const chips = [...family.availableMembers, ...people.people.map((p) => ({ id: p.id, name: p.name }))];
+  // Alle + die Personen und Bereiche des Haushalts (Henny, Alex, Finn …). Login-Konten sind hier keine eigene Ansicht mehr.
+  const chips = [...family.availableMembers.filter((m) => m.id === 'overall'), ...people.people.map((p) => ({ id: p.id, name: p.name }))];
   if (chips.length <= 1) return null;
   return (
     <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1" role="radiogroup" aria-label="Ansicht für">
