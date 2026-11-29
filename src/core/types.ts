@@ -14,7 +14,10 @@ export interface Transaction {
   assignedTo?: string; // User who created/is responsible for this transaction
   createdBy?: string; // User ID who created this transaction
   familyId?: string | null; // Family/group this transaction belongs to
-  recurrence?: 'none' | 'monthly' | 'quarterly' | 'yearly'; // New: Recurrence pattern
+  recurrence?: 'none' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'custom'; // custom = in bestimmten Monaten
+  months?: number[] | null; // bei custom: Monate 1–12 (z. B. [12, 1, 3])
+  recurrenceInterval?: number | null; // bei monthly: alle X Monate
+  certainty?: 'sicher' | 'wahrscheinlich' | 'upside' | null; // nur Einnahmen: für den Forecast
   completedDate?: string; // New: Date when transaction was marked as completed
   generatedFrom?: string; // New: ID of the original transaction if this is a generated recurring transaction
   isBudgetTransaction?: boolean; // New: Flag to identify transactions created from budgets

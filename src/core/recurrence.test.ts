@@ -66,3 +66,22 @@ describe('Enddatum', () => {
     expect(occ.map((o) => o.date)).toEqual(['2027-01-16', '2027-02-16']);
   });
 });
+
+import { nextOccurrence, occurrenceDates, timesPerYear, whenText } from './recurrence.ts';
+describe('Wann flexibel', () => {
+  const rf = { date: '2026-12-15', recurrence: 'custom' as const, months: [12, 1, 3] };
+  it('bestimmte Monate: Rauchfangkehrer Dez, Jän, Mär', () => {
+    const d = occurrenceDates(rf, new Date(2027, 11, 31)).map((x) => x.toISOString().slice(0, 7));
+    expect(d.length).toBe(4);
+    expect(whenText(rf)).toBe('Dez, Jän, Mär');
+    expect(timesPerYear(rf)).toBe(3);
+    expect(nextOccurrence(rf, new Date(2026, 11, 20))).toBe('2027-01-15');
+  });
+  it('alle X Monate, wöchentlich, Klartext', () => {
+    expect(occurrenceDates({ date: '2026-01-10', recurrence: 'monthly', recurrenceInterval: 2 }, new Date(2026, 6, 1)).length).toBe(3);
+    expect(occurrenceDates({ date: '2026-01-01', recurrence: 'weekly' }, new Date(2026, 0, 31)).length).toBe(5);
+    expect(whenText({ date: '2026-01-15', recurrence: 'quarterly' })).toBe('vierteljährlich (Jän, Apr, Jul, Okt)');
+    expect(whenText({ date: '2026-02-01', recurrence: 'yearly' })).toBe('jährlich (Feb)');
+    expect(nextOccurrence({ date: '2026-01-15', recurrence: 'monthly', endDate: '2026-03-31' }, new Date(2026, 5, 1))).toBeNull();
+  });
+});

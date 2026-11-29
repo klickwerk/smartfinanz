@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { timesPerYear } from '../core/recurrence';
+import type { Transaction } from '../types';
 import { loadFirmaRows, invalidateFirmaRows, type FirmaRow } from '../app/firmaRows';
 import { comparePeriod, delta, inPeriod, lastPeriods, periodAt, type CompareMode, type Granularity } from '../core/periods';
 import { supabase } from '../lib/supabaseClient';
@@ -12,7 +14,7 @@ import { TaxCard } from './TaxCard';
 
 type Withdrawal = { id: string; date: string; amount: number; note: string | null };
 const eur = (n: number) => `${n < 0 ? '−' : ''}${euro(Math.abs(n))}`;
-const DIV: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+const perMonthOf = (t: Transaction) => (Math.abs(t.amount) * timesPerYear(t)) / 12;
 
 /** Veränderung als Text, z. B. "+320 € (+18 %)". Bei Kosten ist weniger gut (invert). */
 const DeltaText = ({ now, before, invert = false }: { now: number; before: number; invert?: boolean }) => {
@@ -96,7 +98,7 @@ export const Firma = () => {
 
   // Steuer-Rücklage pro Monat aus dem Plan ("Rücklage Einkommensteuer")
   const taxPerMonth = useMemo(() => f.tx.transactions.filter((t) => !t.generatedFrom && /rücklage (einkommensteuer|steuer)/i.test(t.title))
-    .reduce((s, t) => s + Math.abs(t.amount) / (DIV[t.recurrence || 'monthly'] || 1), 0), [f.tx.transactions]);
+    .reduce((s, t) => s + perMonthOf(t), 0), [f.tx.transactions]);
 
   const rows = useMemo(() => (all || []).filter((r) => inPeriod(r.date, period)).sort((a, b) => b.date.localeCompare(a.date)), [all, period]);
   const cmpRows = useMemo(() => (all || []).filter((r) => inPeriod(r.date, cmp)), [all, cmp]);
@@ -148,7 +150,7 @@ export const Firma = () => {
     for (const t of f.tx.transactions) {
       if (t.generatedFrom || !t.project || !t.recurrence || t.recurrence === 'none' || /rücklage (einkommensteuer|steuer)/i.test(t.title)) continue;
       const g = m.get(t.project) || { income: 0, expense: 0 };
-      const v = Math.abs(t.amount) / (DIV[t.recurrence] || 1);
+      const v = perMonthOf(t);
       if (t.type === 'income') g.income += v; else g.expense += v;
       m.set(t.project, g);
     }

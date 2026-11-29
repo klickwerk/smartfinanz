@@ -6,9 +6,10 @@
  * "Zurücklegen" ist der Monatsanteil aller Zahlungen, die nicht jeden Monat fällig sind.
  */
 import type { Budget, Transaction } from './types.ts';
+import { nextOccurrence, timesPerYear } from './recurrence.ts';
 
 export type Area = 'firma' | 'privat';
-export type Rhythm = 'monthly' | 'quarterly' | 'yearly' | 'none';
+export type Rhythm = 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'custom' | 'none';
 
 export interface PotItem {
   id: string;
@@ -37,22 +38,11 @@ export interface AreaOverview {
   incomes: PotItem[];
 }
 
-const DIV: Record<Rhythm, number> = { monthly: 1, quarterly: 3, yearly: 12, none: 12 };
-const STEP: Record<Exclude<Rhythm, 'none'>, number> = { monthly: 1, quarterly: 3, yearly: 12 };
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Nächster Termin ab heute (oder null, wenn eine Einmalzahlung schon vorbei ist). */
-export function nextDue(date: string, rhythm: Rhythm, today: Date): string | null {
-  const start = new Date(`${date.slice(0, 10)}T00:00:00`);
-  const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  if (rhythm === 'none') return start >= t0 ? iso(start) : null;
-  const day = start.getDate();
-  for (let i = 0; i < 400; i++) {
-    const m = start.getMonth() + i * STEP[rhythm];
-    const d = new Date(start.getFullYear(), m, Math.min(day, new Date(start.getFullYear(), m + 1, 0).getDate()));
-    if (d >= t0) return iso(d);
-  }
-  return null;
+export function nextDue(date: string, rhythm: Rhythm, today: Date, extra: Pick<Transaction, 'months' | 'recurrenceInterval' | 'endDate'> = {}): string | null {
+  return nextOccurrence({ date, recurrence: rhythm as Transaction['recurrence'], ...extra }, today);
 }
 
 export function potOverview(
@@ -76,10 +66,10 @@ export function potOverview(
   for (const t of base) {
     if (t.generatedFrom || t.isBudgetTransaction || !t.date) continue;
     const rhythm = (t.recurrence || 'none') as Rhythm;
-    const next = nextDue(t.date, rhythm, opts.today);
+    const next = nextDue(t.date, rhythm, opts.today, t);
     if (!next || new Date(`${next}T00:00:00`) > horizon) continue; // vorbei oder erst in über einem Jahr
     const amount = Math.abs(Number(t.amount) || 0);
-    const item: PotItem = { id: t.id, title: t.title, amount, rhythm, perMonth: amount / DIV[rhythm], next, source: t };
+    const item: PotItem = { id: t.id, title: t.title, amount, rhythm, perMonth: rhythm === 'none' ? amount / 12 : (amount * timesPerYear(t)) / 12, next, source: t };
     const income = t.type === 'income';
     const a = result[areaOf(t, income)];
     if (income) {

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { timesPerYear } from '../core/recurrence';
+import type { Transaction } from '../types';
 import { supabase } from '../lib/supabaseClient';
 import { useFinance } from '../app/FinanceContext';
 import { bankCutoff } from '../app/historyImport';
@@ -8,7 +10,7 @@ import { Card } from '../ui/Glass';
 import { IconChevronRight } from '../ui/icons';
 import { dayNum, euro, initials, monthShort } from '../ui/format';
 
-const DIV: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+const perMonthOf = (t: Transaction) => (Math.abs(t.amount) * timesPerYear(t)) / 12;
 
 /** Monat → Pro Person: echte Ausgaben je Person (auch aus Budgets), Schnitt davor und Plan. */
 export const PersonenCard = ({ monthKey }: { monthKey: string }) => {
@@ -39,7 +41,7 @@ export const PersonenCard = ({ monthKey }: { monthKey: string }) => {
   const people = useMemo(() => f.people.people.filter((p) => p.kind !== 'firma'), [f.people.people]);
   const plans = useMemo(() => [
     ...f.tx.allTransactions.filter((t) => !t.generatedFrom && !t.isBudgetTransaction && t.type === 'expense' && t.personId && t.recurrence && t.recurrence !== 'none')
-      .map((t) => ({ personId: t.personId!, perMonth: Math.abs(t.amount) / (DIV[t.recurrence!] || 1) })),
+      .map((t) => ({ personId: t.personId!, perMonth: perMonthOf(t) })),
     ...f.budgets.filter((b) => b.isActive && b.personId).map((b) => ({ personId: b.personId!, perMonth: b.budgetedAmount })),
   ], [f.tx.allTransactions, f.budgets]);
   const list = useMemo(() => (rows ? personSummaries(rows, plans, people.map((p) => p.id), monthKey, from) : []), [rows, plans, people, monthKey, from]);

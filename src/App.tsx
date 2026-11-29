@@ -13,6 +13,7 @@ import { Zukunft } from './screens/Zukunft';
 import { Profil } from './screens/Profil';
 import { Pruefen } from './screens/Pruefen';
 import { Erfassen } from './screens/Erfassen';
+import { Toaster } from './ui/toast';
 import { Consent } from './screens/Consent';
 import { BankCallback } from './screens/BankCallback';
 import type { Transaction } from './types';
@@ -35,6 +36,7 @@ const SignedInApp = () => {
         {route === 'profil' && <Profil />}
         </ErrorBoundary>
       </Shell>
+      <Toaster />
       <Erfassen open={sheet.open} editing={sheet.editing} onClose={() => setSheet({ open: false, editing: null })} />
     </FinanceProvider>
   );

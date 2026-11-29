@@ -13,7 +13,7 @@ import { Umschichten } from './Fixkosten';
 import { DebtsCard } from './DebtsCard';
 import { PersonenCard } from './Personen';
 import { MonatBoard } from './MonatBoard';
-import { FixkostenTab } from './FixkostenTab';
+import { KostenTab } from './KostenTab';
 import { BudgetsTab } from './BudgetsTab';
 import { supabase } from '../lib/supabaseClient';
 
@@ -67,9 +67,9 @@ export const Monat = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
     <div className="flex flex-col gap-3">
       <ScreenTitle eyebrow={`${f.householdName} · Wo steht der Plan?`} title="Monat" />
       <Segmented label="Ansicht" value={tab} onChange={setTab}
-        options={[{ value: 'uebersicht', label: 'Übersicht' }, { value: 'fix', label: 'Fixkosten' }, { value: 'budgets', label: 'Budgets' }]} />
+        options={[{ value: 'uebersicht', label: 'Übersicht' }, { value: 'fix', label: 'Kosten' }, { value: 'budgets', label: 'Budgets' }]} />
 
-      {tab === 'fix' && <FixkostenTab onEdit={onEdit} />}
+      {tab === 'fix' && <KostenTab onEdit={onEdit} />}
       {tab === 'budgets' && <BudgetsTab onOpen={setDetail} onEdit={onEdit} onNew={() => setSheet('new')} onShift={() => setShift(true)} />}
 
       {tab === 'uebersicht' && (
