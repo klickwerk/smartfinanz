@@ -35,6 +35,7 @@ export interface BankItem {
 export interface Aspsp { name: string; country: string; logo?: string; beta?: boolean; maximum_consent_validity?: number }
 
 const AUTO_SYNC_HOURS = 6;
+const INBOX_DAYS = 14;
 
 /** Ruft die Server-Funktion "bank" auf (Schlüssel für Enable Banking liegt nur dort). */
 export async function callBank<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T> {
@@ -67,7 +68,9 @@ export const useBank = (onChanged?: () => void) => {
       supabase.from('bank_connections').select('*').order('created_at'),
       supabase.from('bank_accounts').select('*').order('created_at'),
       supabase.from('bank_transactions').select('id, account_id, booking_date, amount, currency, counterparty, remittance')
-        .eq('review_state', 'new').order('booking_date', { ascending: false }).limit(200),
+        // Nur Neues zeigen: Der Erstabruf holt 90 Tage Verlauf, der bleibt gespeichert, aber außerhalb der Inbox.
+        .eq('review_state', 'new').gte('booking_date', new Date(Date.now() - INBOX_DAYS * 86400000).toISOString().slice(0, 10))
+        .order('booking_date', { ascending: false }).limit(200),
     ]);
     const conns: BankConnection[] = (c.data || []).map((r: any) => ({
       id: r.id, aspspName: r.aspsp_name, status: r.status, validUntil: r.valid_until,
