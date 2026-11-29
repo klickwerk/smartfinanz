@@ -31,6 +31,10 @@ describe('parseStatementCsv', () => {
       { date: '2026-08-04', amount: 12.5, counterparty: 'A; B', remittance: 'x', account: 'N26' },
     ]);
   });
+  it('IBAN in der Spalte Konto ist das Gegenüber, nicht das eigene Konto', () => {
+    const rows = parseStatementCsv('Datum;Name;Verwendungszweck;Konto;Betrag\n01.07.2026;Hetzner;Rechnung;DE91100110012627219411;-41,12\n02.07.2026;X;y;6682f21c-aa94-e268-08c0-00e1f2c0ac7c;-1,00\n');
+    expect(rows.map((r) => r.account)).toEqual([null, null]);
+  });
   it('Schlüssel unterscheidet gleiche Buchungen am selben Tag', () => {
     const r = { account: 'N26', date: '2026-08-03', amount: -4.4, counterparty: 'McDonalds', remittance: null };
     expect(historyKey(r, 0)).not.toBe(historyKey(r, 1));

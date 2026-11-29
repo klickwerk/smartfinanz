@@ -124,7 +124,10 @@ export function parseStatementCsv(text: string): { date: string; amount: number;
     const amount = Number((c[iAmt] || '').replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
     if (!iso || !Number.isFinite(amount) || amount === 0) continue;
     const rem = iRem >= 0 ? (c[iRem] || '').replace(/,?\s*Umsatzart:.*$/, '').trim() : '';
-    rows.push({ date: iso, amount, counterparty: iName >= 0 ? (c[iName] || '').trim() || null : null, remittance: rem || null, account: iAcc >= 0 ? (c[iAcc] || '').trim() || null : null });
+    // "Konto" ist in MoneyMoney-Exporten das Konto des Gegenübers (IBAN) – nur Kontonamen übernehmen
+    const acc = iAcc >= 0 ? (c[iAcc] || '').trim() : '';
+    const ownAccount = acc && !/^[A-Z]{2}\d{2}[A-Z0-9]{8,}$/.test(acc.replace(/\s/g, '')) && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(acc) ? acc : null;
+    rows.push({ date: iso, amount, counterparty: iName >= 0 ? (c[iName] || '').trim() || null : null, remittance: rem || null, account: ownAccount });
   }
   return rows;
 }
