@@ -8,6 +8,8 @@ describe('classifyForYear', () => {
     expect(classifyForYear(t('Hendrikje Wagner', -150, 'Gesendet mit N26')).group).toBe('transfer');
     expect(classifyForYear(t('An EUR Tagesgeld', -1.11)).group).toBe('transfer');
     expect(classifyForYear(t('Um EUR Advoneo von EUR einzustecken', 250)).group).toBe('transfer');
+    expect(classifyForYear(t('To EUR Pro', -10)).group).toBe('transfer');
+    expect(classifyForYear(t('PROCON-EXPERTS GMBH', 6500))).toMatchObject({ group: 'einnahme', area: 'firma', project: 'Kundenprojekte' });
   });
   it('Einnahmen nach Quelle', () => {
     expect(classifyForYear(t('FA Österreich - Niederösterreich', 280.5, 'Familienbeihilfe 09/26'))).toMatchObject({ group: 'einnahme', category: 'Familienbeihilfe' });
