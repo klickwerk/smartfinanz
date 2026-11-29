@@ -14,6 +14,7 @@ import { BudgetDetail } from './BudgetDetail';
 import { BudgetSheet } from './Ringe';
 import { AreaSummary, PotRow, Umschichten } from './Fixkosten';
 import { DebtsCard } from './DebtsCard';
+import { PersonenCard } from './Personen';
 import { ItemRow } from './Heute';
 
 /** Monat: Wo steht der Plan? Ringe oben, Budgets, alle Posten, Schulden und die festen Kosten pro Monat. */
@@ -99,6 +100,8 @@ export const Monat = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
               ))}
             </Card>
           )}
+
+          <PersonenCard monthKey={key} />
 
           <DebtsCard />
 
