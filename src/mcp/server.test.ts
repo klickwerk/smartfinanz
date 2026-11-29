@@ -17,6 +17,7 @@ const fakeClient = () => ({
   from: (table: string) => {
     const q: any = {
       select: () => q, eq: () => q, limit: () => q, single: () => q, update: () => q, delete: () => q, upsert: () => q,
+      not: () => q, gte: () => q, in: () => q, order: () => q, maybeSingle: () => q,
       insert: (r: unknown) => { inserts.push(r); return { select: () => ({ single: async () => ({ data: { id: 'new' }, error: null }) }) }; },
       then: (res: any) => Promise.resolve({ data: rows[table] || [], error: null }).then(res),
     };
@@ -53,9 +54,16 @@ describe('MCP server', () => {
     expect(init.result.serverInfo.name).toBe('smartfinanz');
     const list = await (await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, 'good')).json();
     expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(
-      ['ueberblick', 'monatsplan', 'ringe', 'ziele', 'szenario', 'buchung_anlegen', 'erledigt_markieren', 'kontostand_setzen', 'zu_klaeren', 'zu_klaeren_anlegen', 'zu_klaeren_erledigt'],
+      ['ueberblick', 'monatsplan', 'ringe', 'ziele', 'szenario', 'buchung_anlegen', 'erledigt_markieren', 'kontostand_setzen', 'spielraum', 'budgets', 'bank_offen', 'bank_zuordnen', 'zu_klaeren', 'zu_klaeren_anlegen', 'zu_klaeren_erledigt'],
     );
     expect((await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' }, 'good')).status).toBe(202);
+  });
+
+  it('answers "können wir uns das leisten?" with spielraum', async () => {
+    const res = await rpc({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'spielraum', arguments: { betrag: 300 } } }, 'good');
+    const text = (await res.json()).result.content[0].text as string;
+    expect(text).toContain('Kontostand heute: 1.500 €');
+    expect(text).toMatch(/Nach 300 €: (geht|wird eng)/);
   });
 
   it('runs a scenario and creates a booking with signed amount and household', async () => {

@@ -61,17 +61,33 @@ export const useBank = (onChanged?: () => void) => {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const autoSynced = useRef(false);
+  /** Tatsächliche Ausgaben je Budget und Monat (YYYY-MM) aus der Bank, positiv. */
+  const [budgetActuals, setBudgetActuals] = useState<Map<string, Map<string, number>>>(new Map());
+  /** Zählt hoch nach jedem Abruf – Anlass, offene Umsätze neu einzuordnen. */
+  const [syncVersion, setSyncVersion] = useState(0);
 
   const load = useCallback(async () => {
     if (!user) return [];
-    const [c, a, t] = await Promise.all([
+    const now = new Date();
+    const since = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+    const sinceIso = `${since.getFullYear()}-${String(since.getMonth() + 1).padStart(2, '0')}-01`;
+    const [c, a, t, spent] = await Promise.all([
       supabase.from('bank_connections').select('*').order('created_at'),
       supabase.from('bank_accounts').select('*').order('created_at'),
       supabase.from('bank_transactions').select('id, account_id, booking_date, amount, currency, counterparty, remittance')
         // Nur Neues zeigen: Der Erstabruf holt 90 Tage Verlauf, der bleibt gespeichert, aber außerhalb der Inbox.
         .eq('review_state', 'new').gte('booking_date', new Date(Date.now() - INBOX_DAYS * 86400000).toISOString().slice(0, 10))
         .order('booking_date', { ascending: false }).limit(200),
+      supabase.from('bank_transactions').select('budget_id, booking_date, amount').not('budget_id', 'is', null).gte('booking_date', sinceIso).limit(5000),
     ]);
+    const actuals = new Map<string, Map<string, number>>();
+    for (const r of (spent.data || []) as { budget_id: string; booking_date: string; amount: number }[]) {
+      const m = actuals.get(r.budget_id) || new Map<string, number>();
+      const key = r.booking_date.slice(0, 7);
+      m.set(key, (m.get(key) || 0) - Number(r.amount));
+      actuals.set(r.budget_id, m);
+    }
+    setBudgetActuals(actuals);
     const conns: BankConnection[] = (c.data || []).map((r: any) => ({
       id: r.id, aspspName: r.aspsp_name, status: r.status, validUntil: r.valid_until,
       lastSyncedAt: r.last_synced_at, lastError: r.last_error, createdBy: r.created_by,
@@ -95,6 +111,7 @@ export const useBank = (onChanged?: () => void) => {
       const res = await callBank<{ problems?: string[] }>({ action: 'sync' });
       if (res.problems?.length) setError('Eine Bank hat nicht geantwortet. Details stehen beim Konto.');
       onChanged?.();
+      setSyncVersion((v) => v + 1);
     } catch (e) {
       setError((e as Error).message === 'not_configured' ? 'Die Bankanbindung ist noch nicht eingerichtet.' : (e as Error).message);
     } finally {
@@ -139,5 +156,5 @@ export const useBank = (onChanged?: () => void) => {
     await supabase.from('bank_transactions').update({ review_state: state, matched_id: matchedId ?? null }).eq('id', id);
   };
 
-  return { connections, accounts, inbox, syncing, error, sync, connect, disconnect, setIncluded, resolve, reload: load };
+  return { connections, accounts, inbox, syncing, error, sync, connect, disconnect, setIncluded, resolve, reload: load, budgetActuals, syncVersion };
 };

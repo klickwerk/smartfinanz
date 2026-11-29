@@ -10,6 +10,8 @@ import { dayNum, euro, initials, monthShort, parseEuro, todayLabel } from '../ui
 import type { Transaction } from '../types';
 import { BankInbox } from './BankInbox';
 import { ZuKlaeren } from './ZuKlaeren';
+import { SpielraumCard } from './SpielraumCard';
+import { BudgetOverview } from './BudgetOverview';
 
 export const ItemRow = ({ item, onOpen, onToggle }: {
   item: ForecastItem; onOpen: (t: Transaction) => void; onToggle: (t: Transaction) => void;
@@ -142,9 +144,13 @@ export const Heute = ({ onEdit, goRinge, goProfil }: {
         </div>
       </div>
 
-      <BankInbox />
+      <SpielraumCard />
+
+      <BudgetOverview compact />
 
       <ZuKlaeren />
+
+      <BankInbox />
 
       <Card className="rounded-[26px] p-3.5 flex flex-col gap-2">
         <div className="flex items-center gap-2 px-0.5">

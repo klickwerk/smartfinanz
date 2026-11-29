@@ -10,7 +10,8 @@ export interface FinanceTodo {
   title: string;
   note: string | null;
   dueDate: string | null;
-  status: 'open' | 'done';
+  status: 'open' | 'answered' | 'done';
+  answer: string | null;
   source: 'manual' | 'claude' | 'auto';
   createdAt: string;
 }
@@ -51,11 +52,11 @@ export const useTodos = () => {
   const load = useCallback(async () => {
     if (!user) return;
     const { data, error } = await supabase.from('finance_todos')
-      .select('id, title, note, due_date, status, source, created_at').eq('status', 'open')
+      .select('id, title, note, due_date, status, source, created_at, answer').in('status', ['open', 'answered'])
       .order('due_date', { ascending: true, nullsFirst: false }).order('created_at');
     if (error) console.error('Zu klären laden:', error.message);
     setTodos((data || []).map((r: any) => ({
-      id: r.id, title: r.title, note: r.note, dueDate: r.due_date, status: r.status, source: r.source, createdAt: r.created_at,
+      id: r.id, title: r.title, note: r.note, dueDate: r.due_date, status: r.status, source: r.source, createdAt: r.created_at, answer: r.answer,
     })));
   }, [user]);
   useEffect(() => { load(); }, [load]);
@@ -80,9 +81,14 @@ export const useTodos = () => {
     }).eq('id', id);
     await load();
   };
+  /** Antwort für Claude hinterlegen: Claude liest sie über die Verbindung und arbeitet den Punkt ab. */
+  const answer = async (id: string, text: string) => {
+    await supabase.from('finance_todos').update({ answer: text.trim(), status: 'answered' }).eq('id', id);
+    await load();
+  };
   const done = async (id: string) => {
     setTodos((list) => list.filter((t) => t.id !== id));
     await supabase.from('finance_todos').update({ status: 'done', done_at: new Date().toISOString() }).eq('id', id);
   };
-  return { todos, add, update, done, reload: load };
+  return { todos, add, update, answer, done, reload: load };
 };

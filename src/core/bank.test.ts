@@ -65,3 +65,44 @@ describe('matchPlanned', () => {
     expect(suggestBooking(tx(-12.99, '2026-12-05', 'Spotify'))).toEqual({ title: 'Spotify', type: 'expense', amount: 12.99, date: '2026-12-05' });
   });
 });
+
+import { classify, learnPattern, matchRecurring, resolveBudget } from './bank';
+
+describe('classify', () => {
+  const tx = (counterparty: string, amount: number, remittance: string | null = null) =>
+    ({ external_key: 'k', booking_date: '2026-12-03', amount, currency: 'EUR', counterparty, remittance, status: 'BOOK' });
+  const planned = [
+    { id: 'p1', title: 'Internet Starlink', amount: -35, category: 'Klickwerk', date: '2026-12-11', type: 'expense', currency: 'EUR', status: 'pending', recurrence: 'monthly', ring: 'firma' },
+  ] as never[];
+  const ctx = { rules: [], planned };
+
+  it('erkennt Supermärkte als Lebensmittel-Budget', () => {
+    expect(classify(tx('Hofer Dankt', -42.1), ctx)).toMatchObject({ kind: 'budget', budgetName: 'lebensmittel' });
+    expect(classify(tx('Nah_Frisch', -3.2), ctx)).toMatchObject({ kind: 'budget', budgetName: 'lebensmittel' });
+  });
+  it('Trafik geht an das Zigaretten-Budget von Alex', () => {
+    expect(classify(tx('Trafik Mülleitner', -6.3), ctx)).toMatchObject({ budgetName: 'zigaretten', personName: 'Alex' });
+  });
+  it('eigene Umbuchungen sind keine Ausgaben', () => {
+    expect(classify(tx('Hendrikje Wagner', -150, 'Gesendet mit N26'), ctx)?.kind).toBe('transfer');
+    expect(classify(tx('', -5, 'To Tagesgeld'), ctx)?.kind).toBe('transfer');
+  });
+  it('erkennt Fixkosten über den geplanten Posten', () => {
+    expect(classify(tx('STARLINK INTERNET', -35), ctx)).toMatchObject({ kind: 'plan', transactionId: 'p1' });
+    expect(matchRecurring(tx('STARLINK INTERNET', -80), planned)).toBeNull();
+  });
+  it('ElevenLabs-Auszahlungen sind Klickwerk-Umsatz', () => {
+    expect(classify(tx('Eleven Labs Inc.', 420, 'ELEVENLABS 3 LAUREN'), ctx)).toMatchObject({ kind: 'income', category: 'Umsatz Klickwerk' });
+  });
+  it('gelernte Regeln haben Vorrang', () => {
+    const rules = [{ pattern: 'psa oenb', kind_of: 'expense' as const, category: 'Gebühren', ring: 'muss' as const }];
+    expect(classify(tx('PSA OeNB', -60), { rules, planned })).toMatchObject({ kind: 'expense', category: 'Gebühren', by: 'gelernt' });
+  });
+  it('unbekannt bleibt offen', () => {
+    expect(classify(tx('Irgendwer GmbH', -12), ctx)).toBeNull();
+  });
+  it('Hilfsfunktionen', () => {
+    expect(resolveBudget('tanken', [{ id: 'b1', name: 'Tanken' }])).toBe('b1');
+    expect(learnPattern({ counterparty: 'Spar Dankt 4678', remittance: null })).toBe('spar dankt');
+  });
+});

@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Transaction } from '../types';
 import { useBudgets } from '../hooks/useBudgets';
 import { useTransactions } from '../hooks/useTransactions';
@@ -8,7 +8,9 @@ import { useBank } from '../hooks/useBank';
 import { usePeople, useTodos } from '../hooks/useHousehold';
 import { useFamilyMemberships } from '../context/FamilyContext';
 import { transactionService } from '../services/TransactionService';
-import type { ForecastInput } from '../core/forecast';
+import { monthKey, type ForecastInput } from '../core/forecast';
+import { spielraum } from '../core/spielraum';
+import { classifyOpen } from './bankClassify';
 
 /**
  * Ein Ort für alle Daten der neuen Oberfläche.
@@ -42,6 +44,28 @@ const useFinanceData = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bank.connections]);
+  // Offene Bankumsätze automatisch einordnen: beim Öffnen und nach jedem Abruf
+  const classifiedFor = useRef<string>('');
+  useEffect(() => {
+    const ready = !txApi.isLoading && budgetsApi.budgets.length > 0;
+    const key = `${bank.syncVersion}:${peopleApi.people.length}:${budgetsApi.budgets.length}`;
+    if (!ready || classifiedFor.current === key) return;
+    classifiedFor.current = key;
+    classifyOpen({ planned: txApi.transactions, budgets: budgetsApi.budgets, people: peopleApi.people })
+      .then((n) => { if (n > 0) bank.reload(); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bank.syncVersion, txApi.isLoading, budgetsApi.budgets.length, peopleApi.people.length]);
+
+  // Budgets mit dem tatsächlichen Verbrauch aus der Bank (laufender Monat)
+  const thisMonth = monthKey(new Date());
+  const liveBudgets = useMemo(
+    () => budgetsApi.budgets.map((b) => {
+      const fromBank = bank.budgetActuals.get(b.id)?.get(thisMonth);
+      return fromBank === undefined && bank.connections.length === 0 ? b : { ...b, spentAmount: Math.max(0, fromBank || 0) };
+    }),
+    [budgetsApi.budgets, bank.budgetActuals, bank.connections.length, thisMonth],
+  );
+
   const [person, setPerson] = useState<string>('overall');
 
   const matches = (t: Transaction) => {
@@ -60,7 +84,7 @@ const useFinanceData = () => {
   const kontoAccount = accountsApi.accounts.find((a) => a.kind === 'konto');
   const forecastInput: ForecastInput = {
     transactions,
-    budgets: peopleApi.people.some((p) => p.id === person) ? budgetsApi.budgets.filter((b) => b.personId === person) : budgetsApi.budgets,
+    budgets: peopleApi.people.some((p) => p.id === person) ? liveBudgets.filter((b) => b.personId === person) : liveBudgets,
     isDone: (t) => transactionService.getEffectiveStatus(t) === 'completed',
     today: new Date(),
     balances: {
@@ -70,6 +94,13 @@ const useFinanceData = () => {
     },
   };
 
+  // Spielraum gilt immer für den ganzen Haushalt (ein Kontostand), unabhängig vom Personen-Filter
+  const spielraumAll = useMemo(
+    () => spielraum({ ...forecastInput, transactions: txApi.allTransactions, budgets: liveBudgets }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [txApi.allTransactions, liveBudgets, forecastInput.balances.konto],
+  );
+
   const toggleDone = async (t: Transaction) => {
     if (transactionService.getEffectiveStatus(t) === 'completed') await txApi.handleUnmarkCompleted(t.id);
     else await txApi.handleMarkCompleted(t.id, new Date().toISOString().slice(0, 10));
@@ -78,6 +109,8 @@ const useFinanceData = () => {
   return {
     ...budgetsApi,
     ...projectsApi,
+    budgets: liveBudgets,
+    spielraum: spielraumAll,
     tx: txApi,
     accounts: accountsApi,
     bank,

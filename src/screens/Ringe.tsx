@@ -4,6 +4,7 @@ import { MemberChips } from '../app/Shell';
 import { monthKey, ringSummary } from '../core/forecast';
 import { Card, Dot, FieldLabel, RING_COLOR, RING_LABEL, ScreenTitle, Segmented, Sheet, Row } from '../ui/Glass';
 import { RingStack } from '../ui/RingStack';
+import { BudgetOverview } from './BudgetOverview';
 import { euro, monthLong, parseEuro } from '../ui/format';
 import type { Budget, CostKind, Ring } from '../types';
 
@@ -93,6 +94,7 @@ export const Ringe = () => {
           <div className="text-[13px] text-ink-muted text-center">Innen Muss · Mitte Kann · außen Firma<br />Voll = für diesen Monat alles bezahlt.</div>
         </Card>
         <div className="flex flex-col gap-3">
+          <BudgetOverview onOpen={(b) => setSheet(b)} />
           {rings.map((r) => {
             const budgets = f.budgets.filter((b) => (b.ring || 'muss') === r.ring);
             return (

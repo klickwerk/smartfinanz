@@ -9,6 +9,8 @@ import type { Ring, Transaction } from '../core/types.ts';
 import { expandAll, isDoneWith, rowToBudget, rowToTransaction, signedAmount } from '../core/model.ts';
 import { autonomy, freeUntilPayday, monthKey, monthSummary, ringSummary, upcoming, type ForecastInput } from '../core/forecast.ts';
 import { runScenario, type ScenarioChange } from '../core/scenario.ts';
+import { afterSpending, spielraum } from '../core/spielraum.ts';
+import { learnPattern } from '../core/bank.ts';
 
 const SUPPORTED_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
@@ -45,19 +47,25 @@ interface Snapshot {
 }
 
 async function load(db: SupabaseClient, userId: string): Promise<Snapshot> {
-  const [tx, budgets, accounts, completions, projects, memberships] = await Promise.all([
+  const first = viennaToday();
+  const monthStart = `${monthKey(first)}-01`;
+  const [tx, budgets, accounts, completions, projects, memberships, bankSpent] = await Promise.all([
     db.from('transactions').select('*'),
     db.from('budgets').select('*'),
     db.from('accounts').select('id, kind, balance'),
     db.from('occurrence_completions').select('occurrence_id'),
     db.from('projects').select('id, title, target_amount, current_amount, due_date, status'),
     db.from('family_members').select('family_id, families(name)').eq('user_id', userId).limit(1),
+    db.from('bank_transactions').select('budget_id, amount').not('budget_id', 'is', null).gte('booking_date', monthStart),
   ]);
   for (const r of [tx, budgets, accounts, completions, projects]) if (r.error) throw new Error(r.error.message);
 
   const today = viennaToday();
   const base = (tx.data || []).map(rowToTransaction);
-  const budgetList = (budgets.data || []).map(rowToBudget);
+  // Budgets: Verbrauch im laufenden Monat aus der Bank
+  const spentByBudget = new Map<string, number>();
+  for (const b of (bankSpent.data || []) as { budget_id: string; amount: number }[]) spentByBudget.set(b.budget_id, (spentByBudget.get(b.budget_id) || 0) - Number(b.amount));
+  const budgetList = (budgets.data || []).map(rowToBudget).map((b) => (spentByBudget.has(b.id) ? { ...b, spentAmount: Math.max(0, spentByBudget.get(b.id)!) } : b));
   const accountsByKind: Snapshot['accountsByKind'] = {};
   for (const a of accounts.data || []) (accountsByKind[a.kind] ||= []).push({ id: a.id, balance: Number(a.balance) || 0 });
   const sum = (k: string) => (accountsByKind[k] || []).reduce((s, a) => s + a.balance, 0);
@@ -316,17 +324,123 @@ const tools: Tool[] = [
     },
   },
   {
+    name: 'spielraum',
+    title: 'Spielraum',
+    description: 'Was können wir uns leisten? Kontostand 12 Monate vorwärts gerechnet mit allen offenen Posten (SVS, Versicherungen, Steuer-Rücklage …) und Budgets. „Frei“ ist der engste Stand: so viel kann heute ausgegeben werden, ohne ins Minus zu kommen. Mit betrag prüfst du eine Anschaffung.',
+    inputSchema: { type: 'object', properties: { betrag: { type: 'number', description: 'geplante Ausgabe in Euro (optional)' } }, additionalProperties: false },
+    annotations: readOnly,
+    run: async (args, { db, userId }) => {
+      const s = await load(db, userId);
+      const r = spielraum(s.input);
+      if (!r) return { text: 'Kein Kontostand bekannt (Bank verbinden oder kontostand_setzen).' };
+      const lines = [
+        `Kontostand heute: ${euro(r.start)}`,
+        `Frei (engster Moment ${r.lowest.date}): ${r.free < 0 ? '−' : ''}${euro(r.free)}`,
+        ...(typeof args.betrag === 'number' ? [`Nach ${euro(args.betrag)}: ${afterSpending(r, args.betrag) < 0 ? `wird eng, es fehlen ${euro(-afterSpending(r, args.betrag))}` : `geht, danach frei ${euro(afterSpending(r, args.betrag))}`}`] : []),
+        'Monate (rein / raus / Stand Ende):',
+        ...r.months.map((m) => `  ${m.key}: +${euro(m.income)} / −${euro(m.expense)} (davon Budgets ${euro(m.budgets)}) / ${m.end < 0 ? '−' : ''}${euro(m.end)}`),
+      ];
+      return { text: lines.join('\n'), data: r };
+    },
+  },
+  {
+    name: 'budgets',
+    title: 'Budgets',
+    description: 'Alle Budgets im laufenden Monat: geplant, tatsächlich ausgegeben (aus der Bank) und Rest.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: readOnly,
+    run: async (_args, { db, userId }) => {
+      const s = await load(db, userId);
+      const list = s.input.budgets.filter((b) => b.isActive).map((b) => ({ id: b.id, name: b.name, geplant: b.budgetedAmount, ausgegeben: Math.abs(b.spentAmount || 0), rest: b.budgetedAmount - Math.abs(b.spentAmount || 0) }));
+      return { text: list.map((b) => `  ${b.name}: ${euro(b.ausgegeben)} von ${euro(b.geplant)} · ${b.rest < 0 ? `${euro(-b.rest)} drüber` : `noch ${euro(b.rest)}`}`).join('\n') || 'Keine Budgets.', data: list };
+    },
+  },
+  {
+    name: 'bank_offen',
+    title: 'Offene Bankumsätze',
+    description: 'Bankumsätze, die die App nicht automatisch einordnen konnte. Mit bank_zuordnen einordnen; nachfragen, wenn unklar.',
+    inputSchema: { type: 'object', properties: { anzahl: { type: 'number', description: 'max. Anzahl, Standard 40' } }, additionalProperties: false },
+    annotations: readOnly,
+    run: async (args, { db }) => {
+      const [open, budgets, people] = await Promise.all([
+        db.from('bank_transactions').select('id, booking_date, amount, counterparty, remittance').eq('review_state', 'new').order('booking_date', { ascending: false }).limit(Math.min(200, Number(args.anzahl) || 40)),
+        db.from('budgets').select('name').eq('is_active', true),
+        db.from('household_people').select('name'),
+      ]);
+      if (open.error) return { text: `Fehler: ${open.error.message}`, isError: true };
+      const rows = open.data || [];
+      return {
+        text: [
+          rows.length ? `${rows.length} offen:` : 'Alles zugeordnet.',
+          ...rows.map((t) => `  [${t.id}] ${t.booking_date} · ${Number(t.amount) < 0 ? '−' : '+'}${euro(Number(t.amount))} · ${t.counterparty || '–'}${t.remittance ? ` · ${String(t.remittance).slice(0, 60)}` : ''}`),
+          `Budgets: ${(budgets.data || []).map((b) => b.name).join(', ') || '–'}`,
+          `Personen/Bereiche: ${(people.data || []).map((p) => p.name).join(', ') || '–'}`,
+        ].join('\n'),
+        data: { offen: rows },
+      };
+    },
+  },
+  {
+    name: 'bank_zuordnen',
+    title: 'Bankumsatz zuordnen',
+    description: 'Einen Bankumsatz einordnen: art budget (mit budget = Name), ausgabe/einnahme (mit kategorie, ring, person), umbuchung (eigene Konten) oder ignorieren. merken=true legt eine Regel für künftige Umsätze desselben Empfängers an.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' }, art: { type: 'string', enum: ['budget', 'ausgabe', 'einnahme', 'umbuchung', 'ignorieren'] },
+        budget: { type: 'string' }, kategorie: { type: 'string' }, ring: { type: 'string', enum: ['muss', 'kann', 'firma'] },
+        person: { type: 'string', description: 'Name aus Personen/Bereiche, z. B. Finn, Alex, Klickwerk' }, merken: { type: 'boolean' },
+      },
+      required: ['id', 'art'], additionalProperties: false,
+    },
+    annotations: write,
+    run: async (args, { db, userId }) => {
+      const { data: tx } = await db.from('bank_transactions').select('id, counterparty, remittance').eq('id', String(args.id)).maybeSingle();
+      if (!tx) return { text: 'Umsatz nicht gefunden.', isError: true };
+      if (args.art === 'ignorieren') {
+        await db.from('bank_transactions').update({ review_state: 'ignored', classified_by: 'claude' }).eq('id', tx.id);
+        return { text: 'Ignoriert.' };
+      }
+      const kind = ({ budget: 'budget', ausgabe: 'expense', einnahme: 'income', umbuchung: 'transfer' } as Record<string, string>)[String(args.art)];
+      let budgetId: string | null = null;
+      let ring = typeof args.ring === 'string' ? args.ring : null;
+      let category = typeof args.kategorie === 'string' ? args.kategorie : null;
+      if (kind === 'budget') {
+        const { data: bs } = await db.from('budgets').select('id, name, ring').eq('is_active', true);
+        const b = (bs || []).find((x) => x.name.toLowerCase().includes(String(args.budget || '').toLowerCase()) && String(args.budget || '').length >= 3);
+        if (!b) return { text: `Budget „${args.budget}“ nicht gefunden. Vorhanden: ${(bs || []).map((x) => x.name).join(', ')}`, isError: true };
+        budgetId = b.id; ring = b.ring; category = b.name;
+      }
+      if (kind === 'transfer') category = 'Umbuchung';
+      let personId: string | null = null;
+      if (typeof args.person === 'string' && args.person) {
+        const { data: ps } = await db.from('household_people').select('id, name');
+        personId = (ps || []).find((p) => p.name.toLowerCase() === String(args.person).toLowerCase())?.id ?? null;
+      }
+      const { error } = await db.from('bank_transactions').update({ review_state: 'auto', kind_of: kind, budget_id: budgetId, category, ring, person_id: personId, classified_by: 'claude' }).eq('id', tx.id);
+      if (error) return { text: `Fehler: ${error.message}`, isError: true };
+      let learned = '';
+      const pattern = learnPattern(tx);
+      if (args.merken === true && pattern.length >= 3) {
+        const s = await load(db, userId);
+        await db.from('bank_rules').insert({ pattern, kind_of: kind, budget_id: budgetId, category, ring, person_id: personId, family_id: s.familyId });
+        learned = ` Regel gemerkt: „${pattern}“.`;
+      }
+      return { text: `Zugeordnet: ${category || kind}.${learned}` };
+    },
+  },
+  {
     name: 'zu_klaeren',
     title: 'Zu klären',
-    description: 'Offene Geldfragen des Haushalts auflisten (Liste „Zu klären“ auf Heute), mit ids zum Abhaken.',
+    description: 'Offene Geldfragen des Haushalts (Liste „Zu klären“ auf Heute). Punkte mit Status „beantwortet“ enthalten eine Antwort der Familie: diese bitte abarbeiten (z. B. Posten anlegen oder ändern) und danach mit zu_klaeren_erledigt abhaken.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: readOnly,
     run: async (_args, { db }) => {
-      const { data, error } = await db.from('finance_todos').select('id, title, note, due_date, source').eq('status', 'open').order('due_date', { ascending: true, nullsFirst: false });
+      const { data, error } = await db.from('finance_todos').select('id, title, note, due_date, source, status, answer').in('status', ['open', 'answered']).order('due_date', { ascending: true, nullsFirst: false });
       if (error) return { text: `Fehler: ${error.message}`, isError: true };
       const rows = data || [];
       return {
-        text: rows.length ? rows.map((t) => `  [${t.id}] ${t.title}${t.due_date ? ` (bis ${t.due_date})` : ''}${t.note ? ` – ${t.note}` : ''}`).join('\n') : 'Nichts offen.',
+        text: rows.length ? rows.map((t) => `  [${t.id}] ${t.status === 'answered' ? 'BEANTWORTET · ' : ''}${t.title}${t.due_date ? ` (bis ${t.due_date})` : ''}${t.note ? ` – ${t.note}` : ''}${t.answer ? `\n      Antwort: ${t.answer}` : ''}`).join('\n') : 'Nichts offen.',
         data: { todos: rows },
       };
     },
@@ -366,7 +480,8 @@ const tools: Tool[] = [
 const INSTRUCTIONS =
   'smartfinanz ist das Finanz-Cockpit des Haushalts. Begriffe: Frei = was nach allen Fixterminen bis zum Gehalt übrig ist; ' +
   'Muss = zahlt ihr immer; Kann = schön, aber verschiebbar; Firma = Kosten der Selbständigkeit; Autonomie = Monate, die die Rücklagen den Muss-Ring tragen. ' +
-  'Rechne nie selbst: nutze ueberblick, monatsplan, ringe, ziele und für „Was, wenn …?“ das Werkzeug szenario. ' +
+  'Rechne nie selbst: nutze ueberblick, monatsplan, ringe, ziele, budgets, für „Können wir uns X leisten?“ spielraum und für „Was, wenn …?“ szenario. ' +
+  'Offene Bankumsätze (bank_offen) ordnest du mit bank_zuordnen ein, bei Eindeutigem mit merken=true; Unklares setzt du auf zu_klaeren_anlegen. Beantwortete Punkte aus zu_klaeren arbeitest du ab. ' +
   'Ton: du-Form, kurz, keine Angstwörter („Achtung“, „Defizit“) – lieber „weniger Polster“. Vor dem Schreiben (buchung_anlegen) Werte bestätigen lassen.';
 
 // ---------- JSON-RPC ----------

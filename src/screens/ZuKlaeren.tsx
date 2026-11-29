@@ -11,13 +11,13 @@ const SOURCE: Record<FinanceTodo['source'], string> = { manual: '', claude: 'von
 export const ZuKlaeren = () => {
   const f = useFinance();
   const [edit, setEdit] = useState<FinanceTodo | 'new' | null>(null);
-  const [form, setForm] = useState({ title: '', note: '', due: '' });
+  const [form, setForm] = useState({ title: '', note: '', due: '', answer: '' });
   const [showAll, setShowAll] = useState(false);
   const list = showAll ? f.todos.todos : f.todos.todos.slice(0, 5);
   const today = new Date().toISOString().slice(0, 10);
 
   const open = (t: FinanceTodo | 'new') => {
-    setForm(t === 'new' ? { title: '', note: '', due: '' } : { title: t.title, note: t.note || '', due: t.dueDate || '' });
+    setForm(t === 'new' ? { title: '', note: '', due: '', answer: '' } : { title: t.title, note: t.note || '', due: t.dueDate || '', answer: t.answer || '' });
     setEdit(t);
   };
   const save = async () => {
@@ -43,7 +43,7 @@ export const ZuKlaeren = () => {
               <div className="text-xs text-ink-muted flex flex-wrap gap-x-2">
                 {t.dueDate && <span className={t.dueDate < today ? 'text-firma-light' : ''}>bis {dayNum(t.dueDate)}. {monthShort(t.dueDate)}</span>}
                 {t.note && <span className="truncate max-w-full">{t.note}</span>}
-                {SOURCE[t.source] && <span>{SOURCE[t.source]}</span>}
+                {t.status === 'answered' ? <span className="text-[#D7A8FF]">beantwortet · Claude arbeitet es ab</span> : SOURCE[t.source] && <span>{SOURCE[t.source]}</span>}
               </div>
             </button>
             <button type="button" onClick={() => f.todos.done(t.id)} aria-label={`${t.title} erledigt`}
@@ -67,6 +67,17 @@ export const ZuKlaeren = () => {
           <textarea className="field min-h-[90px]" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
         <label><FieldLabel>Bis wann (optional)</FieldLabel>
           <input className="field" type="date" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} /></label>
+        {edit && edit !== 'new' && (
+          <label><FieldLabel>Antwort für Claude</FieldLabel>
+            <textarea className="field min-h-[90px]" value={form.answer} placeholder="z. B. Das ist Alex' Handy, läuft bis 2028, bitte als Fixkosten Klickwerk eintragen."
+              onChange={(e) => setForm({ ...form, answer: e.target.value })} /></label>
+        )}
+        {edit && edit !== 'new' && form.answer.trim() && (
+          <button type="button" className="min-h-[48px] rounded-2xl bg-[rgba(191,90,242,.22)] text-[#E5C6FF] font-bold"
+            onClick={async () => { await f.todos.answer(edit.id, form.answer); setEdit(null); }}>
+            An Claude übergeben
+          </button>
+        )}
         {edit && edit !== 'new' && (
           <div className="flex gap-2 items-center">
             {SOURCE[edit.source] && <Pill>{SOURCE[edit.source]}</Pill>}
