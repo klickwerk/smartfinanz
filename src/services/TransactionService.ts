@@ -62,6 +62,7 @@ export class TransactionService {
         flexibleUntil: row.flexible_until ?? null,
         personId: row.person_id ?? null,
         project: row.project ?? null,
+        endDate: row.end_date ?? null,
         createdBy: row.created_by,
         familyId: row.family_id
       }));
@@ -99,6 +100,7 @@ export class TransactionService {
         flexible_until: newTransaction.flexibleUntil || null,
         person_id: newTransaction.personId || null,
         project: newTransaction.project || null,
+        end_date: newTransaction.endDate || null,
         created_by: userId,
         family_id: newTransaction.familyId || null
       };
@@ -136,6 +138,7 @@ export class TransactionService {
         flexibleUntil: data.flexible_until ?? null,
         personId: data.person_id ?? null,
         project: data.project ?? null,
+        endDate: data.end_date ?? null,
         createdBy: data.created_by,
         familyId: data.family_id
       };
@@ -170,7 +173,8 @@ export class TransactionService {
         kind: updatedTransaction.kind || 'fix',
         flexible_until: updatedTransaction.flexibleUntil || null,
         person_id: updatedTransaction.personId || null,
-        project: updatedTransaction.project || null
+        project: updatedTransaction.project || null,
+        end_date: updatedTransaction.endDate || null
       };
 
       const { error } = await supabase

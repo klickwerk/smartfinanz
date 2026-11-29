@@ -6,6 +6,7 @@ import { IconChevronRight } from '../ui/icons';
 import { dayNum, euro, monthShort, parseEuro } from '../ui/format';
 import type { Budget, Transaction } from '../types';
 import { BudgetDetail } from './BudgetDetail';
+import { DebtsCard } from './DebtsCard';
 
 const RHYTHM: Record<Rhythm, string> = { monthly: 'monatlich', quarterly: 'quartalsweise', yearly: 'jährlich', none: 'einmalig' };
 const AREA_LABEL = { privat: 'Privat', firma: 'Firma (Klickwerk)' };
@@ -131,6 +132,8 @@ export const Toepfe = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
       <div className="grid gap-3 desk:grid-cols-2">
         {areas.map((a) => <AreaSummary key={a.area} a={a} />)}
       </div>
+
+      <DebtsCard />
 
       <div className="grid gap-4 desk:grid-cols-2 desk:items-start">
         {areas.map((a) => {

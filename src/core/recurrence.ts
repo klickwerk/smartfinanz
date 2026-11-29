@@ -45,6 +45,7 @@ export function generateOccurrences(source: Transaction, window: RecurrenceWindo
   for (let i = 1; ; i++) {
     const date = clampedDate(start.getFullYear(), start.getMonth() + i * step, day);
     if (date > window.to) break;
+    if (source.endDate && toIsoDate(date) > source.endDate) break;
     if (date < window.from) continue;
     result.push({
       ...source,

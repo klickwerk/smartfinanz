@@ -55,3 +55,14 @@ describe('signedAmount', () => {
     expect(signedAmount('abc', 'expense')).toBe(-0);
   });
 });
+
+describe('Enddatum', () => {
+  it('Wiederholungen hören nach der letzten Rate auf', async () => {
+    const { generateOccurrences } = await import('./recurrence.ts');
+    const occ = generateOccurrences(
+      { id: 'r', title: 'Rate', amount: -36.04, category: 'Schulden', date: '2026-12-16', type: 'expense', currency: 'EUR', status: 'pending', recurrence: 'monthly', endDate: '2027-03-01' },
+      { from: new Date(2026, 10, 1), to: new Date(2028, 11, 31) },
+    );
+    expect(occ.map((o) => o.date)).toEqual(['2027-01-16', '2027-02-16']);
+  });
+});

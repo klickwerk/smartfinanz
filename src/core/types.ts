@@ -24,6 +24,7 @@ export interface Transaction {
   flexibleUntil?: string | null; // "Kann warten" bis zu diesem Datum
   personId?: string | null; // Person oder Bereich (Finn, Alex, Klickwerk …)
   project?: string | null; // Firmenprojekt (HypeRate, ElevenLabs Voices …)
+  endDate?: string | null; // letzte Wiederholung (z. B. letzte Rate)
 }
 
 export type Ring = 'muss' | 'kann' | 'firma';
