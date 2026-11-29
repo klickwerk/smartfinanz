@@ -91,6 +91,29 @@ export const Firma = () => {
   const taxPerMonth = f.tx.transactions.filter((t) => !t.generatedFrom && /rücklage einkommensteuer/i.test(t.title))
     .reduce((s, t) => s + Math.abs(t.amount) / (DIV[t.recurrence || 'monthly'] || 1), 0);
   const o = useMemo(() => companyOverview(rows, withdrawals, { taxReservePerMonth: taxPerMonth, months }), [rows, withdrawals, taxPerMonth, months]);
+  const reserveBalance = f.accounts.balanceOf('steuer');
+  const withdrawnImplicit = Math.max(0, o.profit - reserveBalance);
+  const reserveGap = Math.max(0, o.taxReserve - reserveBalance);
+
+  // Fällig, aber nicht abgebucht: monatliche Firmenposten ohne Abbuchung in den letzten 35 Tagen
+  const [lastSeen, setLastSeen] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    supabase.from('bank_transactions').select('matched_id, booking_date').not('matched_id', 'is', null)
+      .gte('booking_date', new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10)).limit(2000)
+      .then(({ data }) => {
+        const m = new Map<string, string>();
+        for (const r of (data || []) as { matched_id: string; booking_date: string }[]) {
+          const id = r.matched_id.slice(0, 36);
+          if (!m.has(id) || m.get(id)! < r.booking_date) m.set(id, r.booking_date);
+        }
+        setLastSeen(m);
+      });
+  }, []);
+  const missing = f.tx.transactions.filter((t) => !t.generatedFrom && t.type === 'expense' && t.recurrence === 'monthly' && t.project
+    && !/rücklage/i.test(t.title) && lastSeen.size > 0 && (() => {
+      const seen = lastSeen.get(t.id);
+      return !!seen && (Date.now() - Date.parse(seen)) / 86400000 > 35;
+    })());
 
   // Plan pro Monat je Projekt
   const plan = useMemo(() => {
@@ -128,17 +151,19 @@ export const Firma = () => {
 
       <div className="grid gap-3 desk:grid-cols-[1.2fr_1fr] desk:items-start">
         <Card className="rounded-[26px] p-5 flex flex-col gap-3">
-          <div className="text-sm font-semibold text-ink-muted">Firmentopf · noch entnehmbar</div>
-          <div className={`text-[42px] font-extrabold tracking-[-.04em] leading-none num ${o.available < 0 ? 'text-firma-light' : ''}`}>{eur(o.available)}</div>
+          <div className="text-sm font-semibold text-ink-muted">Gewinn im Zeitraum</div>
+          <div className={`text-[42px] font-extrabold tracking-[-.04em] leading-none num ${o.profit < 0 ? 'text-firma-light' : ''}`}>{eur(o.profit)}</div>
           <div className="flex flex-col gap-1 text-[14px] num">
             <div className="flex justify-between"><span className="text-ink-muted">Einnahmen</span><span className="text-plus">+{euro(o.income)}</span></div>
             <div className="flex justify-between"><span className="text-ink-muted">Firmenkosten (inkl. SVS)</span><span>−{euro(o.expense)}</span></div>
-            <div className="flex justify-between font-semibold border-t border-white/[.1] pt-1"><span>Gewinn</span><span>{eur(o.profit)}</span></div>
-            <div className="flex justify-between"><span className="text-ink-muted">Steuer-Rücklage ({months} × {euro(taxPerMonth)})</span><span>−{euro(o.taxReserve)}</span></div>
-            <div className="flex justify-between"><span className="text-ink-muted">Schon privat entnommen</span><span>−{euro(o.withdrawn)}</span></div>
+            <div className="flex justify-between border-t border-white/[.1] pt-1"><span className="text-ink-muted">Bereits privat entnommen</span><span>{euro(withdrawnImplicit)}</span></div>
+            <div className="flex justify-between"><span className="text-ink-muted">Rücklagen-Konto (Steuer-Topf)</span><span>{euro(reserveBalance)}</span></div>
+            <div className="flex justify-between"><span className="text-ink-muted">Rücklage laut Plan ({months} × {euro(taxPerMonth)})</span><span>{euro(o.taxReserve)}</span></div>
           </div>
-          <PrimaryButton type="button" className="min-h-[46px] text-[15px]" onClick={() => setTake(true)}>Privat entnehmen</PrimaryButton>
-          <div className="text-[13px] text-ink-muted leading-relaxed">Alles läuft über ein Konto. Der Firmentopf rechnet aus, was davon der Firma gehört und was du dir privat nehmen kannst, ohne die Steuer anzugreifen.</div>
+          {reserveGap > 0 && (
+            <div className="text-[13px] text-firma-light leading-relaxed">Auf dem Rücklagen-Konto fehlen {euro(reserveGap)} gegenüber dem Plan. Am besten monatlich {euro(taxPerMonth)} in den Steuer-Topf umbuchen und den Stand im Profil unter „Konten & Töpfe“ eintragen.</div>
+          )}
+          <div className="text-[13px] text-ink-muted leading-relaxed">Alles läuft über ein Konto. Was vom Gewinn nicht auf dem Rücklagen-Konto liegt, ist privat verbraucht worden.</div>
         </Card>
 
         <Card className="overflow-hidden">
@@ -153,6 +178,20 @@ export const Firma = () => {
           <div className="px-4 py-2.5 border-t border-white/[.08] text-[13px] text-ink-muted">Plus Steuer-Rücklage {euro(taxPerMonth)} pro Monat.</div>
         </Card>
       </div>
+
+      {missing.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="px-4 pt-3.5 pb-1 text-[15px] font-bold">Fällig, aber nicht abgebucht</div>
+          {missing.map((t) => (
+            <div key={t.id} className="flex items-center gap-3 px-4 py-2.5 border-t border-white/[.08] text-[14px]">
+              <span className="flex-1 min-w-0 truncate font-semibold">{t.title}</span>
+              <span className="text-xs text-ink-muted">zuletzt {dayNum(lastSeen.get(t.id)!)}. {monthShort(lastSeen.get(t.id)!)}</span>
+              <span className="num">−{euro(Math.abs(t.amount))}</span>
+            </div>
+          ))}
+          <div className="px-4 py-2.5 border-t border-white/[.08] text-[13px] text-ink-muted">Monatliche Kosten, die seit über 35 Tagen nicht abgebucht wurden. Vielleicht ist eine Zahlung gescheitert oder etwas wurde gekündigt.</div>
+        </Card>
+      )}
 
       <h2 className="eyebrow text-ink-muted mx-1 text-xs">Projekte · echte Umsätze aus der Bank</h2>
       <div className="grid gap-3 desk:grid-cols-2 desk:items-start">

@@ -90,6 +90,12 @@ describe('classify', () => {
   it('erkennt Fixkosten über den geplanten Posten', () => {
     expect(classify(tx('STARLINK INTERNET', -35), ctx)).toMatchObject({ kind: 'plan', transactionId: 'p1' });
     expect(matchRecurring(tx('STARLINK INTERNET', -80), planned)).toBeNull();
+    const more = [
+      { id: 'svs', title: 'SVS', amount: -270, category: 'Klickwerk', date: '2027-02-28', type: 'expense', currency: 'EUR', status: 'pending', recurrence: 'quarterly' },
+      { id: 'evn', title: 'Strom EVN', amount: -150, category: 'Haus', date: '2026-12-25', type: 'expense', currency: 'EUR', status: 'pending', recurrence: 'monthly' },
+    ] as never[];
+    expect(matchRecurring(tx('Sozialversicherungsanstalt der Selbstandigen', -270), more)?.id).toBe('svs');
+    expect(matchRecurring(tx('EVN Energievertrieb GmbH & Co KG', -175.06), more)?.id).toBe('evn');
   });
   it('ElevenLabs-Auszahlungen sind Klickwerk-Umsatz', () => {
     expect(classify(tx('Eleven Labs Inc.', 420, 'ELEVENLABS 3 LAUREN'), ctx)).toMatchObject({ kind: 'income', category: 'Voice Lauren', project: 'ElevenLabs Voices' });

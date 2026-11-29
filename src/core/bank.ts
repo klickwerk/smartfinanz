@@ -164,13 +164,23 @@ const haystack = (tx: Pick<BankTx, 'counterparty' | 'remittance'>) =>
   `${tx.counterparty || ''} ${tx.remittance || ''}`.toLowerCase();
 
 /** Fixkosten wiedererkennen: wiederkehrender geplanter Posten mit passendem Namen und ähnlichem Betrag (±25 %). */
+/** Abkürzungen in Posten-Titeln, die auf dem Kontoauszug ausgeschrieben stehen. */
+const ALIASES: Record<string, string[]> = {
+  svs: ['sozialversicherungsanstalt'],
+  orf: ['orf-beitrags', 'beitrags'],
+  gvu: ['gvu'],
+  wow: ['wow', 'sky'],
+};
+const STOP = new Set(['und', 'der', 'die', 'das', 'für', 'mit', 'von', 'pro', 'abo', 'abos']);
+
 export function matchRecurring(tx: BankTx, planned: Transaction[]): Transaction | null {
   const dir = tx.amount < 0 ? 'expense' : 'income';
   const txWords = new Set([...words(tx.counterparty), ...words(tx.remittance)]);
+  for (const [short, long] of Object.entries(ALIASES)) if (long.some((l) => txWords.has(l))) txWords.add(short);
   let best: { t: Transaction; diff: number } | null = null;
   for (const t of planned) {
     if (t.generatedFrom || t.isBudgetTransaction || t.type !== dir || !t.recurrence || t.recurrence === 'none') continue;
-    if (!words(t.title).some((w) => w.length >= 4 && txWords.has(w))) continue;
+    if (!words(t.title).some((w) => !STOP.has(w) && txWords.has(w))) continue;
     const planned$ = Math.abs(Number(t.amount) || 0);
     const diff = Math.abs(planned$ - Math.abs(tx.amount));
     if (diff > Math.max(3, planned$ * 0.25)) continue;
