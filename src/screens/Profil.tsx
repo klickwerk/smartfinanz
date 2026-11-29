@@ -8,6 +8,7 @@ import { IconLogout } from '../ui/icons';
 import { ConnectClaude } from './ConnectClaude';
 import { BankSection } from './BankSection';
 import { PeopleSection } from './PeopleSection';
+import { ImportSection } from './ImportSection';
 import { euro, initials, parseEuro } from '../ui/format';
 import { FamilyManagementModal } from '../components/settings/FamilyManagementModal';
 import { CreateFamilyModal } from '../components/settings/CreateFamilyModal';
@@ -89,6 +90,18 @@ export const Profil = () => {
 
       <Section title="Bankkonten">
         <BankSection />
+      </Section>
+
+      <Section title="Kontoverlauf importieren">
+        <ImportSection />
+      </Section>
+
+      <Section title="Ziele & Ringe">
+        <Card className="overflow-hidden">
+          <Row onClick={() => { window.location.hash = '/ziele'; }} chevron><span className="flex-1 text-[15px]">Ziele & Sparziele</span></Row>
+          <Divider />
+          <Row onClick={() => { window.location.hash = '/ringe'; }} chevron><span className="flex-1 text-[15px]">Ringe & Budgets</span></Row>
+        </Card>
       </Section>
 
       <Section title="Mit Claude verbinden">

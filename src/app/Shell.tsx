@@ -1,21 +1,22 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Backdrop, FARBWELTEN, Farbwelt, useFarbwelt } from '../ui/Farbwelt';
-import { IconBriefcase, IconCalendar, IconGoal, IconHome, IconPlus, IconPots, IconRings } from '../ui/icons';
+import { IconYears, IconBriefcase, IconCalendar, IconGoal, IconHome, IconPlus, IconPots, IconRings } from '../ui/icons';
 import { initials } from '../ui/format';
 import { useFinance } from './FinanceContext';
 
-export type Route = 'heute' | 'toepfe' | 'firma' | 'ringe' | 'planung' | 'ziele' | 'profil';
+export type Route = 'heute' | 'toepfe' | 'firma' | 'jahre' | 'ringe' | 'planung' | 'ziele' | 'profil';
 
 const NAV: { id: Exclude<Route, 'profil'>; label: string; Icon: (p: { size?: number }) => JSX.Element; mobile?: false }[] = [
   { id: 'heute', label: 'Heute', Icon: IconHome },
   { id: 'toepfe', label: 'Töpfe', Icon: IconPots },
   { id: 'firma', label: 'Firma', Icon: IconBriefcase },
+  { id: 'jahre', label: 'Jahre', Icon: IconYears },
   { id: 'ringe', label: 'Ringe', Icon: IconRings, mobile: false },
   { id: 'planung', label: 'Planung', Icon: IconCalendar },
-  { id: 'ziele', label: 'Ziele', Icon: IconGoal },
+  { id: 'ziele', label: 'Ziele', Icon: IconGoal, mobile: false },
 ];
 
-const ROUTES: Route[] = ['heute', 'toepfe', 'firma', 'ringe', 'planung', 'ziele', 'profil'];
+const ROUTES: Route[] = ['heute', 'toepfe', 'firma', 'jahre', 'ringe', 'planung', 'ziele', 'profil'];
 
 /** Einfaches Hash-Routing (#/ringe), damit Zurück-Button und Links funktionieren. */
 export const useRoute = (fallback: Route) => {

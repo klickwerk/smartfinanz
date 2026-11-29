@@ -12,6 +12,7 @@ import { Ziele } from './screens/Ziele';
 import { Profil } from './screens/Profil';
 import { Toepfe } from './screens/Toepfe';
 import { Firma } from './screens/Firma';
+import { Jahre } from './screens/Jahre';
 import { Erfassen } from './screens/Erfassen';
 import { Consent } from './screens/Consent';
 import { BankCallback } from './screens/BankCallback';
@@ -29,6 +30,7 @@ const SignedInApp = () => {
         {route === 'heute' && <Heute onEdit={openEdit} goRinge={() => go('ringe')} goProfil={() => go('profil')} />}
         {route === 'toepfe' && <Toepfe onEdit={openEdit} />}
         {route === 'firma' && <Firma />}
+        {route === 'jahre' && <Jahre goProfil={() => go('profil')} />}
         {route === 'ringe' && <Ringe />}
         {route === 'planung' && <Planung onEdit={openEdit} />}
         {route === 'ziele' && <Ziele />}
