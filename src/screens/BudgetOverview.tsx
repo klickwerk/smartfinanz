@@ -34,7 +34,7 @@ export const BudgetOverview = ({ compact, onOpen }: { compact?: boolean; onOpen?
     <Card className="rounded-[26px] overflow-hidden">
       <div className="px-4 pt-3.5 pb-2 flex items-baseline gap-2">
         <span className="text-[15px] font-bold flex-1">Budgets im {today.toLocaleDateString('de-AT', { month: 'long' })}</span>
-        <span className="text-[13px] text-ink-muted num">{euro(spent)} von {euro(planned)}</span>
+        <span className="text-[13px] text-ink-muted num">{euro(spent)} ausgegeben · Plan {euro(planned)}</span>
       </div>
       {shown.map(({ b, spent: sp, avg }) => {
         const rest = b.budgetedAmount - sp;
