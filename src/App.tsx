@@ -10,6 +10,7 @@ import { Monat } from './screens/Monat';
 import { Firma } from './screens/Firma';
 import { Zukunft } from './screens/Zukunft';
 import { Profil } from './screens/Profil';
+import { Pruefen } from './screens/Pruefen';
 import { Erfassen } from './screens/Erfassen';
 import { Consent } from './screens/Consent';
 import { BankCallback } from './screens/BankCallback';
@@ -28,6 +29,7 @@ const SignedInApp = () => {
         {route === 'monat' && <Monat onEdit={openEdit} />}
         {route === 'klickwerk' && <Firma />}
         {route === 'zukunft' && <Zukunft goProfil={() => go('profil')} />}
+        {route === 'pruefen' && <Pruefen />}
         {route === 'profil' && <Profil />}
       </Shell>
       <Erfassen open={sheet.open} editing={sheet.editing} onClose={() => setSheet({ open: false, editing: null })} />

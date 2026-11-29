@@ -69,11 +69,16 @@ export async function loadYearRows(): Promise<{ rows: YearRow[]; cutoff: string 
   for (const a of (accs || []) as any[]) accNames.set(a.id, a.bank_connections?.aspsp_name || 'Bank');
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.from('bank_transactions')
-      .select('id, booking_date, amount, counterparty, remittance, account_id, kind_of, review_state').order('booking_date').range(from, from + 999);
+      .select('id, booking_date, amount, counterparty, remittance, account_id, kind_of, review_state, category, ring, project, classified_by').order('booking_date').range(from, from + 999);
     if (error) throw new Error(error.message);
     for (const r of data || []) {
       if (r.review_state === 'ignored') continue;
       const c = classifyForYear({ amount: Number(r.amount), counterparty: r.counterparty, remittance: r.remittance, date: r.booking_date });
+      // Von dir oder Claude korrigierte Zuordnungen gehen vor
+      if ((r.classified_by === 'du' || r.classified_by === 'claude') && r.category && r.kind_of !== 'transfer') {
+        c.category = r.category;
+        c.area = r.ring === 'firma' || r.project ? 'firma' : 'privat';
+      }
       rows.push({
         id: r.id, date: r.booking_date, amount: Number(r.amount), counterparty: r.counterparty, account: accNames.get(r.account_id) || 'Bank',
         group: r.kind_of === 'transfer' ? 'transfer' : c.group, category: r.kind_of === 'transfer' ? 'Umbuchung' : c.category, area: c.area,

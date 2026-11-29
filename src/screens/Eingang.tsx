@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { reviewCounts } from '../app/review';
 import { useFinance } from '../app/FinanceContext';
 import { openWindowStart, toItem } from '../core/forecast';
 import type { BankItem } from '../hooks/useBank';
@@ -14,7 +15,8 @@ const SOURCE: Record<FinanceTodo['source'], string> = { manual: '', claude: 'von
 type Entry =
   | { kind: 'faellig'; key: string; date: string; t: Transaction; amount: number; title: string }
   | { kind: 'bank'; key: string; date: string; b: BankItem }
-  | { kind: 'frage'; key: string; date: string; todo: FinanceTodo };
+  | { kind: 'frage'; key: string; date: string; todo: FinanceTodo }
+  | { kind: 'pruefen'; key: string; date: string; count: number };
 
 /** Liefert die offenen Punkte, damit Heute den Zähler und den Ruhig-schlafen-Check kennt. */
 export function useEingang() {
@@ -27,9 +29,12 @@ export function useEingang() {
     .filter((i) => !i.done)
     .map((i) => ({ kind: 'faellig' as const, key: `f:${i.id}`, date: i.date!, t: i.source, amount: i.amount, title: i.title }));
   const bank: Entry[] = f.bank.inbox.map((b) => ({ kind: 'bank' as const, key: `b:${b.id}`, date: b.bookingDate, b }));
+  const [toReview, setToReview] = useState(0);
+  useEffect(() => { reviewCounts().then((c) => setToReview(c.month)).catch(() => setToReview(0)); }, [f.bank.inbox.length]);
+  const pruefen: Entry[] = toReview > 0 ? [{ kind: 'pruefen' as const, key: 'p:monat', date: new Date().toISOString().slice(0, 10), count: toReview }] : [];
   const fragen: Entry[] = f.todos.todos.map((t) => ({ kind: 'frage' as const, key: `q:${t.id}`, date: t.dueDate || t.createdAt.slice(0, 10), todo: t }));
   // Überfälliges zuerst, dann Fragen mit Datum, dann Bank
-  const entries = [...overdue.sort((a, b) => a.date.localeCompare(b.date)), ...fragen.sort((a, b) => a.date.localeCompare(b.date)), ...bank];
+  const entries = [...overdue.sort((a, b) => a.date.localeCompare(b.date)), ...fragen.sort((a, b) => a.date.localeCompare(b.date)), ...bank, ...pruefen];
   return { entries, overdue: overdue.length, bank: bank.length, fragen: fragen.length };
 }
 
@@ -125,6 +130,12 @@ export const Eingang = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
               <span className={`text-[15px] font-semibold num ${e.b.amount > 0 ? 'text-plus' : ''}`}>{e.b.amount > 0 ? '+' : '−'}{euro(Math.abs(e.b.amount))}</span>
               <button type="button" onClick={() => f.bank.resolve(e.b.id, 'ignored')} className="text-xs text-ink-muted px-1 min-h-[44px]">Ignorieren</button>
             </>
+          )}
+          {e.kind === 'pruefen' && (
+            <a href="#/pruefen" className="flex-1 min-w-0 min-h-[44px] flex flex-col justify-center">
+              <span className="text-[15px] font-semibold">{e.count} {e.count === 1 ? 'Buchung' : 'Buchungen'} diesen Monat prüfen</span>
+              <span className="text-xs text-ink-muted">Kurz durchsehen, ob alles richtig zugeordnet ist</span>
+            </a>
           )}
           {e.kind === 'frage' && (
             <>

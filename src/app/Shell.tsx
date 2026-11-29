@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { initials } from '../ui/format';
 import { useFinance } from './FinanceContext';
 
-export type Route = 'heute' | 'monat' | 'klickwerk' | 'zukunft' | 'profil';
+export type Route = 'heute' | 'monat' | 'klickwerk' | 'zukunft' | 'pruefen' | 'profil';
 
 const NAV: { id: Exclude<Route, 'profil'>; label: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
   { id: 'heute', label: 'Heute', Icon: IconHome },
@@ -14,7 +14,7 @@ const NAV: { id: Exclude<Route, 'profil'>; label: string; Icon: (p: { size?: num
   { id: 'zukunft', label: 'Zukunft', Icon: IconGoal },
 ];
 
-const ROUTES: Route[] = ['heute', 'monat', 'klickwerk', 'zukunft', 'profil'];
+const ROUTES: Route[] = ['heute', 'monat', 'klickwerk', 'zukunft', 'pruefen', 'profil'];
 // Alte Adressen aus Version 1 landen im neuen Bereich
 const LEGACY: Record<string, Route> = { toepfe: 'monat', ringe: 'monat', planung: 'monat', firma: 'klickwerk', ziele: 'zukunft', jahre: 'zukunft' };
 

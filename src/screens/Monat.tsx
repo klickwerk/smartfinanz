@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { reviewCounts } from '../app/review';
 import { useFinance } from '../app/FinanceContext';
 import { MemberChips } from '../app/Shell';
 import { monthKey, monthSummary, ringSummary } from '../core/forecast';
@@ -23,6 +24,8 @@ export const Monat = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
   const [sheet, setSheet] = useState<Budget | 'new' | null>(null);
   const [shift, setShift] = useState(false);
   const [showFix, setShowFix] = useState(false);
+  const [toReview, setToReview] = useState<number | null>(null);
+  useEffect(() => { reviewCounts().then((c) => setToReview(c.total)).catch(() => setToReview(null)); }, []);
   const now = new Date();
   const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const key = monthKey(month);
@@ -70,6 +73,14 @@ export const Monat = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
             <Card className="rounded-[18px] px-3 py-2.5"><div className="text-xs font-bold text-ink-muted">Raus</div><div className="text-[19px] font-extrabold num">{euro(m.expense)}</div></Card>
             <Card className="rounded-[18px] px-3 py-2.5"><div className="text-xs font-bold text-ink-muted">Übrig</div><div className={`text-[19px] font-extrabold num ${m.rest >= 0 ? 'text-plus' : 'text-firma-light'}`}>{m.rest < 0 ? '−' : ''}{euro(m.rest)}</div></Card>
           </div>
+
+          <a href="#/pruefen" className="glass rounded-[18px] min-h-[52px] px-4 flex items-center gap-3">
+            <span className="flex-1">
+              <span className="block text-[15px] font-semibold">Buchungen prüfen</span>
+              <span className="block text-[13px] text-ink-muted">{toReview === null ? 'Monat für Monat durchsehen' : toReview === 0 ? 'Alles geprüft' : `${toReview.toLocaleString('de-AT')} noch offen, seit 2021`}</span>
+            </span>
+            <IconChevronRight className="text-ink-faint" />
+          </a>
 
           {offset === 0 && <BudgetOverview onOpen={setDetail} />}
           <div className="flex gap-2">
