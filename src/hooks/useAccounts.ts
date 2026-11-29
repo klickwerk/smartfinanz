@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 
-export type AccountKind = 'konto' | 'notgroschen' | 'steuer';
+export type AccountKind = 'konto' | 'notgroschen' | 'steuer' | 'ruecklagen';
 
 export interface Account {
   id: string;
@@ -17,6 +17,7 @@ export const ACCOUNT_LABELS: Record<AccountKind, string> = {
   konto: 'Konto',
   notgroschen: 'Polster',
   steuer: 'Steuer-Topf',
+  ruecklagen: 'Rücklagen-Topf',
 };
 
 /** Konto, Polster und Steuer-Topf – die Startwerte für "Frei" und "Autonomie". */

@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { reviewCounts } from '../app/review';
+import { useState } from 'react';
 import { useFinance } from '../app/FinanceContext';
 import { openWindowStart, toItem } from '../core/forecast';
 import type { BankItem } from '../hooks/useBank';
@@ -9,6 +8,7 @@ import { IconCheck } from '../ui/icons';
 import { dayNum, euro, monthShort } from '../ui/format';
 import type { Transaction } from '../types';
 import { AssignSheet } from './AssignSheet';
+import { MonatsabschlussSheet, useMonthClosing } from './Monatsabschluss';
 
 const SOURCE: Record<FinanceTodo['source'], string> = { manual: '', claude: 'von Claude', auto: 'automatisch' };
 
@@ -16,7 +16,8 @@ type Entry =
   | { kind: 'faellig'; key: string; date: string; t: Transaction; amount: number; title: string }
   | { kind: 'bank'; key: string; date: string; b: BankItem }
   | { kind: 'frage'; key: string; date: string; todo: FinanceTodo }
-  | { kind: 'pruefen'; key: string; date: string; count: number };
+  | { kind: 'pruefen'; key: string; date: string; count: number }
+  | { kind: 'abschluss'; key: string; date: string };
 
 /** Liefert die offenen Punkte, damit Heute den Zähler und den Ruhig-schlafen-Check kennt. */
 export function useEingang() {
@@ -29,19 +30,19 @@ export function useEingang() {
     .filter((i) => !i.done)
     .map((i) => ({ kind: 'faellig' as const, key: `f:${i.id}`, date: i.date!, t: i.source, amount: i.amount, title: i.title }));
   const bank: Entry[] = f.bank.inbox.map((b) => ({ kind: 'bank' as const, key: `b:${b.id}`, date: b.bookingDate, b }));
-  const [toReview, setToReview] = useState(0);
-  useEffect(() => { reviewCounts().then((c) => setToReview(c.month)).catch(() => setToReview(0)); }, [f.bank.inbox.length]);
-  const pruefen: Entry[] = toReview > 0 ? [{ kind: 'pruefen' as const, key: 'p:monat', date: new Date().toISOString().slice(0, 10), count: toReview }] : [];
+  const closing = useMonthClosing();
+  const abschluss: Entry[] = closing.due ? [{ kind: 'abschluss' as const, key: `a:${closing.month}`, date: new Date().toISOString().slice(0, 10) }] : [];
   const fragen: Entry[] = f.todos.todos.map((t) => ({ kind: 'frage' as const, key: `q:${t.id}`, date: t.dueDate || t.createdAt.slice(0, 10), todo: t }));
   // Überfälliges zuerst, dann Fragen mit Datum, dann Bank
-  const entries = [...overdue.sort((a, b) => a.date.localeCompare(b.date)), ...fragen.sort((a, b) => a.date.localeCompare(b.date)), ...bank, ...pruefen];
-  return { entries, overdue: overdue.length, bank: bank.length, fragen: fragen.length };
+  const entries = [...abschluss, ...overdue.sort((a, b) => a.date.localeCompare(b.date)), ...fragen.sort((a, b) => a.date.localeCompare(b.date)), ...bank];
+  return { entries, closing, overdue: overdue.length, bank: bank.length, fragen: fragen.length };
 }
 
 /** Heute → Zu erledigen: ein Eingang für Überfälliges, offene Fragen und neue Bankumsätze. Leer = unsichtbar. */
 export const Eingang = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
   const f = useFinance();
-  const { entries } = useEingang();
+  const { entries, closing } = useEingang();
+  const [closingOpen, setClosingOpen] = useState(false);
   const [all, setAll] = useState(false);
   const [bankItem, setBankItem] = useState<BankItem | null>(null);
   const [todo, setTodo] = useState<FinanceTodo | 'new' | null>(null);
@@ -62,6 +63,7 @@ export const Eingang = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
   const sheets = (
     <>
       <AssignSheet target={bankItem} onClose={() => setBankItem(null)} />
+      <MonatsabschlussSheet c={closing} open={closingOpen} onClose={() => setClosingOpen(false)} />
       <Sheet open={!!todo} onClose={() => setTodo(null)} title={todo === 'new' ? 'Neue Frage' : 'Zu klären'}
         actions={<button type="button" disabled={!form.title.trim()} onClick={saveTodo} className="text-link font-bold text-[16px] min-h-[44px] disabled:opacity-40">Sichern</button>}>
         <label><FieldLabel>Was ist offen?</FieldLabel>
@@ -130,6 +132,12 @@ export const Eingang = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
               <span className={`text-[15px] font-semibold num ${e.b.amount > 0 ? 'text-plus' : ''}`}>{e.b.amount > 0 ? '+' : '−'}{euro(Math.abs(e.b.amount))}</span>
               <button type="button" onClick={() => f.bank.resolve(e.b.id, 'ignored')} className="text-xs text-ink-muted px-1 min-h-[44px]">Ignorieren</button>
             </>
+          )}
+          {e.kind === 'abschluss' && (
+            <button type="button" onClick={() => setClosingOpen(true)} className="flex-1 min-w-0 text-left min-h-[44px]">
+              <div className="text-[15px] font-semibold truncate">Monatsabschluss {closing.label}</div>
+              <div className="text-xs text-[#D7A8FF]">{closing.open > 0 ? `${closing.open} Schritte: Steuer-Topf, Rücklagen & Co.` : 'Alles erledigt, nur noch abschließen'}</div>
+            </button>
           )}
           {e.kind === 'pruefen' && (
             <a href="#/pruefen" className="flex-1 min-w-0 min-h-[44px] flex flex-col justify-center">

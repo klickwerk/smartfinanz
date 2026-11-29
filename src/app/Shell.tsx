@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Backdrop, FARBWELTEN, Farbwelt, useFarbwelt } from '../ui/Farbwelt';
-import { IconBriefcase, IconGoal, IconHome, IconPlus, IconRings } from '../ui/icons';
+import { IconBriefcase, IconCheck, IconGoal, IconHome, IconPlus, IconRings } from '../ui/icons';
 import { useAuth } from '../context/AuthContext';
 import { initials } from '../ui/format';
 import { useFinance } from './FinanceContext';
@@ -103,7 +103,7 @@ export const Shell = ({ route, go, onNew, children }: {
             <div className="text-[22px] font-extrabold tracking-[-.02em]">{householdName}</div>
           </div>
           <nav className="flex flex-col gap-1" aria-label="Hauptnavigation">
-            {[...NAV, { id: 'profil' as const, label: 'Profil', Icon: IconHome }].map((n) => (
+            {[...NAV, { id: 'pruefen' as const, label: 'Buchungen prüfen', Icon: IconCheck }, { id: 'profil' as const, label: 'Profil', Icon: IconHome }].map((n) => (
               <a key={n.id} href={`#/${n.id}`} aria-current={route === n.id ? 'page' : undefined}
                 className={`min-h-[44px] px-3 rounded-xl flex items-center gap-3 text-[15px] font-semibold transition-colors ${route === n.id ? 'bg-white/[.16] text-white' : 'text-ink-soft hover:bg-white/[.06]'}`}>
                 {n.id !== 'profil' && <n.Icon size={20} />}

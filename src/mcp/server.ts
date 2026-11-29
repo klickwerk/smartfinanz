@@ -308,11 +308,11 @@ const tools: Tool[] = [
     name: 'kontostand_setzen',
     title: 'Kontostand setzen',
     description: 'Aktuellen Stand von Konto, Polster (notgroschen) oder Steuer-Topf eintragen. Grundlage für „Frei bis zum Gehalt“ und Autonomie.',
-    inputSchema: { type: 'object', properties: { art: { type: 'string', enum: ['konto', 'notgroschen', 'steuer'] }, betrag: { type: 'number' } }, required: ['art', 'betrag'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { art: { type: 'string', enum: ['konto', 'notgroschen', 'steuer', 'ruecklagen'] }, betrag: { type: 'number' } }, required: ['art', 'betrag'], additionalProperties: false },
     annotations: { ...write, idempotentHint: true },
     run: async (args, { db, userId }) => {
       const kind = String(args.art);
-      if (!['konto', 'notgroschen', 'steuer'].includes(kind) || typeof args.betrag !== 'number') return { text: 'art (konto, notgroschen, steuer) und betrag sind nötig.', isError: true };
+      if (!['konto', 'notgroschen', 'steuer', 'ruecklagen'].includes(kind) || typeof args.betrag !== 'number') return { text: 'art (konto, notgroschen, steuer, ruecklagen) und betrag sind nötig.', isError: true };
       const s = await load(db, userId);
       const existing = s.accountsByKind[kind]?.[0];
       const names: Record<string, string> = { konto: 'Konto', notgroschen: 'Polster', steuer: 'Steuer-Topf' };

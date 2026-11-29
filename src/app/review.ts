@@ -97,7 +97,7 @@ export async function saveHistoryEdit(item: ReviewItem, e: HistoryEdit, learn: b
 }
 
 /** Ungeprüfte Buchungen im laufenden Monat und insgesamt (für Heute und Monat). */
-export async function reviewCounts(): Promise<{ month: number; total: number }> {
+export async function reviewCounts(): Promise<{ month: number; total: number; all: number }> {
   const start = new Date();
   const monthStart = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-01`;
   const [m, b, h] = await Promise.all([
@@ -105,5 +105,9 @@ export async function reviewCounts(): Promise<{ month: number; total: number }> 
     supabase.from('bank_transactions').select('id', { count: 'exact', head: true }).is('reviewed_at', null).neq('review_state', 'ignored'),
     supabase.from('history_transactions').select('id', { count: 'exact', head: true }).is('reviewed_at', null),
   ]);
-  return { month: m.count || 0, total: (b.count || 0) + (h.count || 0) };
+  const [ab, ah] = await Promise.all([
+    supabase.from('bank_transactions').select('id', { count: 'exact', head: true }).neq('review_state', 'ignored'),
+    supabase.from('history_transactions').select('id', { count: 'exact', head: true }),
+  ]);
+  return { month: m.count || 0, total: (b.count || 0) + (h.count || 0), all: (ab.count || 0) + (ah.count || 0) };
 }

@@ -9,7 +9,7 @@ const DEFAULTS: TaxSettings = { employment_taxable: 0, withheld_tax: 0, familien
 
 // Einmal laden, von Heute und Klickwerk gemeinsam genutzt
 let rowsPromise: Promise<YearRow[]> | null = null;
-const loadRows = () => (rowsPromise ||= loadYearRows().then((r) => r.rows).catch((e) => { rowsPromise = null; throw e; }));
+export const loadRows = () => (rowsPromise ||= loadYearRows().then((r) => r.rows).catch((e) => { rowsPromise = null; throw e; }));
 export const invalidateYearRows = () => { rowsPromise = null; };
 
 export interface TaxEstimate {

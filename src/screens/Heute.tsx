@@ -9,6 +9,7 @@ import { IconCheck, IconChevronRight, IconSparkle } from '../ui/icons';
 import { dayNum, euro, monthShort, parseEuro, todayLabel } from '../ui/format';
 import type { Transaction } from '../types';
 import { Eingang, useEingang } from './Eingang';
+import { Auffaellig, PruefenCard } from './Hinweise';
 
 export const ItemRow = ({ item, onOpen, onToggle }: {
   item: ForecastItem; onOpen: (t: Transaction) => void; onToggle: (t: Transaction) => void;
@@ -172,6 +173,8 @@ export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r
       </div>
 
       <Eingang onEdit={onEdit} />
+      <Auffaellig />
+      <PruefenCard />
 
       {week.length > 0 && (
         <Card className="rounded-[26px] overflow-hidden">

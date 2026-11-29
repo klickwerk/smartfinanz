@@ -76,7 +76,7 @@ export const Profil = () => {
 
       <Section title="Konten">
         <Card className="overflow-hidden">
-          {(['konto', 'notgroschen', 'steuer'] as AccountKind[]).map((k, i) => (
+          {(['konto', 'notgroschen', 'steuer', 'ruecklagen'] as AccountKind[]).map((k, i) => (
             <div key={k}>
               {i > 0 && <Divider />}
               <Row onClick={() => openAccount(k)} chevron>
