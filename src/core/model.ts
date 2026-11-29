@@ -33,6 +33,7 @@ export const rowToTransaction = (row: Row): Transaction => ({
   ring: row.ring ?? null,
   kind: row.kind || 'fix',
   flexibleUntil: row.flexible_until ?? null,
+  necessity: row.necessity ?? null,
   personId: row.person_id ?? null,
   project: row.project ?? null,
   endDate: row.end_date ?? null,

@@ -26,6 +26,7 @@ const ErfassenForm = ({ editing, onClose }: { editing: Transaction | null; onClo
   const [category, setCategory] = useState(source?.category || '');
   const [ring, setRing] = useState<Ring>(source?.ring || 'muss');
   const [kind, setKind] = useState<CostKind>(source?.kind || 'fix');
+  const [necessity, setNecessity] = useState<'muss' | 'kann'>(source?.necessity === 'kann' ? 'kann' : 'muss');
   const [recurrence, setRecurrence] = useState<Recurrence>(source?.recurrence || 'none');
   const [date, setDate] = useState(source?.date || today);
   const [canWait, setCanWait] = useState(!!source?.flexibleUntil);
@@ -55,6 +56,7 @@ const ErfassenForm = ({ editing, onClose }: { editing: Transaction | null; onClo
       recurrence,
       ring: type === 'income' ? null : ring,
       kind,
+      necessity: type === 'expense' && ring === 'firma' ? necessity : null,
       flexibleUntil: canWait ? waitUntil || null : null,
       assignedTo: household ? user?.id : person || user?.id,
       familyId: household ? f.family.householdFamily?.id || null : null,
@@ -99,6 +101,11 @@ const ErfassenForm = ({ editing, onClose }: { editing: Transaction | null; onClo
         <div><FieldLabel>Welcher Ring?</FieldLabel>
           <Segmented label="Ring" value={ring} onChange={setRing}
             options={(['muss', 'kann', 'firma'] as Ring[]).map((r) => ({ value: r, label: <><Dot color={RING_COLOR[r]} />{RING_LABEL[r]}</> }))} /></div>
+      )}
+      {type === 'expense' && ring === 'firma' && (
+        <div><FieldLabel>Für die Firma unverzichtbar?</FieldLabel>
+          <Segmented label="Muss oder Kann" value={necessity} onChange={setNecessity}
+            options={[{ value: 'muss', label: 'Muss (z. B. Server)' }, { value: 'kann', label: 'Kann (z. B. Tool)' }]} /></div>
       )}
 
       <div><FieldLabel>Wie oft?</FieldLabel>

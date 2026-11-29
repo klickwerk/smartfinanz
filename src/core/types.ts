@@ -21,6 +21,7 @@ export interface Transaction {
   budgetId?: string; // New: Reference to the original budget ID for budget transactions
   ring?: Ring | null; // Muss / Kann / Firma (nur Ausgaben)
   kind?: CostKind; // fix oder schwankt
+  necessity?: 'muss' | 'kann' | null; // nur Firma: unverzichtbar oder verzichtbar
   flexibleUntil?: string | null; // "Kann warten" bis zu diesem Datum
   personId?: string | null; // Person oder Bereich (Finn, Alex, Klickwerk …)
   project?: string | null; // Firmenprojekt (HypeRate, ElevenLabs Voices …)
