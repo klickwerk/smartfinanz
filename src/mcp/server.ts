@@ -1,4 +1,4 @@
-// smartfinanz MCP-Server (Streamable HTTP, zustandslos) – läuft als Netlify Function unter /mcp.
+// Financebaby MCP-Server (Streamable HTTP, zustandslos) – läuft als Netlify Function unter /mcp.
 //
 // Anmeldung: OAuth 2.1 über Supabase Auth (Authorization Server). Jede Anfrage trägt das
 // Access Token der Nutzerin; alle Datenbankzugriffe laufen damit unter RLS – Claude sieht
@@ -307,7 +307,7 @@ const tools: Tool[] = [
   {
     name: 'kontostand_setzen',
     title: 'Kontostand setzen',
-    description: 'Aktuellen Stand von Konto, Notgroschen oder Steuer-Topf eintragen. Grundlage für „Frei bis zum Gehalt“ und Autonomie.',
+    description: 'Aktuellen Stand von Konto, Polster (notgroschen) oder Steuer-Topf eintragen. Grundlage für „Frei bis zum Gehalt“ und Autonomie.',
     inputSchema: { type: 'object', properties: { art: { type: 'string', enum: ['konto', 'notgroschen', 'steuer'] }, betrag: { type: 'number' } }, required: ['art', 'betrag'], additionalProperties: false },
     annotations: { ...write, idempotentHint: true },
     run: async (args, { db, userId }) => {
@@ -315,7 +315,7 @@ const tools: Tool[] = [
       if (!['konto', 'notgroschen', 'steuer'].includes(kind) || typeof args.betrag !== 'number') return { text: 'art (konto, notgroschen, steuer) und betrag sind nötig.', isError: true };
       const s = await load(db, userId);
       const existing = s.accountsByKind[kind]?.[0];
-      const names: Record<string, string> = { konto: 'Konto', notgroschen: 'Notgroschen', steuer: 'Steuer-Topf' };
+      const names: Record<string, string> = { konto: 'Konto', notgroschen: 'Polster', steuer: 'Steuer-Topf' };
       const { error } = existing
         ? await db.from('accounts').update({ balance: args.betrag }).eq('id', existing.id)
         : await db.from('accounts').insert({ name: names[kind], kind, balance: args.betrag, family_id: s.familyId });
@@ -325,7 +325,7 @@ const tools: Tool[] = [
   },
   {
     name: 'spielraum',
-    title: 'Spielraum',
+    title: 'Frei & 12-Monats-Vorschau',
     description: 'Was können wir uns leisten? Kontostand 12 Monate vorwärts gerechnet mit allen offenen Posten (SVS, Versicherungen, Steuer-Rücklage …) und Budgets. „Frei“ ist der engste Stand: so viel kann heute ausgegeben werden, ohne ins Minus zu kommen. Mit betrag prüfst du eine Anschaffung.',
     inputSchema: { type: 'object', properties: { betrag: { type: 'number', description: 'geplante Ausgabe in Euro (optional)' } }, additionalProperties: false },
     annotations: readOnly,
@@ -478,7 +478,7 @@ const tools: Tool[] = [
 ];
 
 const INSTRUCTIONS =
-  'smartfinanz ist das Finanz-Cockpit des Haushalts. Begriffe: Frei = was nach allen Fixterminen bis zum Gehalt übrig ist; ' +
+  'Financebaby ist das Finanz-Cockpit des Haushalts. Begriffe: Frei = was nach allen Fixterminen bis zum Gehalt übrig ist; ' +
   'Muss = zahlt ihr immer; Kann = schön, aber verschiebbar; Firma = Kosten der Selbständigkeit; Autonomie = Monate, die die Rücklagen den Muss-Ring tragen. ' +
   'Rechne nie selbst: nutze ueberblick, monatsplan, ringe, ziele, budgets, für „Können wir uns X leisten?“ spielraum und für „Was, wenn …?“ szenario. ' +
   'Offene Bankumsätze (bank_offen) ordnest du mit bank_zuordnen ein, bei Eindeutigem mit merken=true; Unklares setzt du auf zu_klaeren_anlegen. Beantwortete Punkte aus zu_klaeren arbeitest du ab. ' +
@@ -496,7 +496,7 @@ async function handleRpc(msg: RpcRequest, ctx: { db: SupabaseClient; userId: str
       return reply({
         protocolVersion: SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'smartfinanz', title: 'smartfinanz', version: '1.0.0' },
+        serverInfo: { name: 'financebaby', title: 'Financebaby', version: '2.0.0' },
         instructions: INSTRUCTIONS,
       });
     }
@@ -542,7 +542,7 @@ export function createMcpHandler(cfg: McpConfig) {
 
   const unauthorized = (description = 'Anmeldung nötig') =>
     json({ error: 'invalid_token', error_description: description }, 401, {
-      'WWW-Authenticate': `Bearer realm="smartfinanz", resource_metadata="${resourceMetadataUrl}", error="invalid_token", error_description="${description}"`,
+      'WWW-Authenticate': `Bearer realm="financebaby", resource_metadata="${resourceMetadataUrl}", error="invalid_token", error_description="${description}"`,
     });
 
   return async (req: Request): Promise<Response> => {
@@ -556,7 +556,7 @@ export function createMcpHandler(cfg: McpConfig) {
         authorization_servers: [issuer],
         bearer_methods_supported: ['header'],
         scopes_supported: ['email'],
-        resource_name: 'smartfinanz',
+        resource_name: 'Financebaby',
         resource_documentation: `${origin}/#/profil`,
       });
     }

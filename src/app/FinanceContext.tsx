@@ -94,7 +94,7 @@ const useFinanceData = () => {
     },
   };
 
-  // Spielraum gilt immer für den ganzen Haushalt (ein Kontostand), unabhängig vom Personen-Filter
+  // 12-Monats-Vorschau gilt immer für den ganzen Haushalt (ein Kontostand), unabhängig vom Personen-Filter
   const spielraumAll = useMemo(
     () => spielraum({ ...forecastInput, transactions: txApi.allTransactions, budgets: liveBudgets }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

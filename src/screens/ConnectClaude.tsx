@@ -6,7 +6,7 @@ import { IconCheck, IconSparkle } from '../ui/icons';
 
 export const MCP_URL = `${window.location.origin}/mcp`;
 
-/** Profil-Abschnitt: smartfinanz als Konnektor in Claude hinzufügen und verbundene Apps verwalten. */
+/** Profil-Abschnitt: Financebaby als Konnektor in Claude hinzufügen und verbundene Apps verwalten. */
 export const ConnectClaude = () => {
   const [copied, setCopied] = useState(false);
   const [grants, setGrants] = useState<OAuthGrant[] | null>(null);
@@ -39,12 +39,12 @@ export const ConnectClaude = () => {
         <div className="flex gap-3 items-start">
           <span className="text-[#D7A8FF] mt-0.5"><IconSparkle size={18} /></span>
           <div className="text-[14px] text-ink-soft leading-relaxed">
-            Verbinde smartfinanz mit deiner Claude-App. Dann beantwortet Claude Fragen wie „Was, wenn ElevenLabs wegbricht?“ mit euren echten Zahlen – über dein Claude-Abo, ohne extra Guthaben.
+            Verbinde Financebaby mit deiner Claude-App. Dann beantwortet Claude Fragen wie „Was, wenn ElevenLabs wegbricht?“ mit euren echten Zahlen – über dein Claude-Abo, ohne extra Guthaben.
           </div>
         </div>
         <ol className="text-[14px] text-ink-soft leading-relaxed list-decimal pl-5 flex flex-col gap-1">
           <li>In Claude: Einstellungen → Konnektoren → Eigenen Konnektor hinzufügen</li>
-          <li>Name „smartfinanz“, Adresse:</li>
+          <li>Name „Financebaby“, Adresse:</li>
         </ol>
         <div className="flex gap-2 items-center">
           <code className="flex-1 min-w-0 truncate glass-inset rounded-xl px-3 py-2.5 text-[14px]">{MCP_URL}</code>

@@ -6,12 +6,12 @@ import { Backdrop } from '../ui/Farbwelt';
 import { Card, PrimaryButton } from '../ui/Glass';
 import { IconCheck, IconSparkle } from '../ui/icons';
 
-/** Was eine verbundene KI mit smartfinanz darf – so steht es auch im MCP-Server. */
+/** Was eine verbundene KI mit Financebaby darf – so steht es auch im MCP-Server. */
 const CAN = [
   'Deinen Überblick lesen: Frei bis zum Gehalt, Ringe, Monatsplan, Ziele',
   '„Was, wenn …?“-Szenarien mit euren Zahlen durchrechnen',
   'Buchungen anlegen und abhaken – nach deiner Bestätigung im Chat',
-  'Kontostand, Notgroschen und Steuer-Topf aktualisieren',
+  'Kontostand, Polster und Steuer-Topf aktualisieren',
 ];
 
 /**
@@ -84,7 +84,7 @@ export const Consent = () => {
         ) : (
           <>
             <div>
-              <h1 className="text-[24px] font-extrabold tracking-[-.02em] leading-tight">{clientName} möchte auf smartfinanz zugreifen</h1>
+              <h1 className="text-[24px] font-extrabold tracking-[-.02em] leading-tight">{clientName} möchte auf Financebaby zugreifen</h1>
               <p className="text-sm text-ink-muted mt-1">als {user?.email}</p>
             </div>
             <ul className="flex flex-col gap-2.5">

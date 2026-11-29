@@ -57,7 +57,7 @@ const ProjectCard = ({ p, onOpen }: { p: ProjectGroup; onOpen: (r: CompanyRow) =
   );
 };
 
-/** Firma: Firmentopf, Einnahmen nach Projekt, Privatentnahmen. */
+/** Klickwerk: Gewinn, Steuer & SVS, Einnahmen und Kosten nach Projekt. */
 export const Firma = () => {
   const f = useFinance();
   const [period, setPeriod] = useState<Period>('3m');
@@ -146,7 +146,7 @@ export const Firma = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <ScreenTitle eyebrow={`${f.householdName} · Klickwerk`} title="Firma" />
+      <ScreenTitle eyebrow={`${f.householdName} · Wie läuft die Firma?`} title="Klickwerk" />
       <Segmented label="Zeitraum" value={period} onChange={setPeriod}
         options={[{ value: 'monat', label: 'Dieser Monat' }, { value: '3m', label: '3 Monate' }, { value: 'alle', label: 'Seit Bankanbindung' }]} />
 
@@ -158,13 +158,13 @@ export const Firma = () => {
             <div className="flex justify-between"><span className="text-ink-muted">Einnahmen</span><span className="text-plus">+{euro(o.income)}</span></div>
             <div className="flex justify-between"><span className="text-ink-muted">Firmenkosten (inkl. SVS)</span><span>−{euro(o.expense)}</span></div>
             <div className="flex justify-between border-t border-white/[.1] pt-1"><span className="text-ink-muted">Bereits privat entnommen</span><span>{euro(withdrawnImplicit)}</span></div>
-            <div className="flex justify-between"><span className="text-ink-muted">Rücklagen-Konto (Steuer-Topf)</span><span>{euro(reserveBalance)}</span></div>
+            <div className="flex justify-between"><span className="text-ink-muted">Steuer-Topf</span><span>{euro(reserveBalance)}</span></div>
             <div className="flex justify-between"><span className="text-ink-muted">Rücklage laut Plan ({months} × {euro(taxPerMonth)})</span><span>{euro(o.taxReserve)}</span></div>
           </div>
           {reserveGap > 0 && (
-            <div className="text-[13px] text-firma-light leading-relaxed">Auf dem Rücklagen-Konto fehlen {euro(reserveGap)} gegenüber dem Plan. Am besten monatlich {euro(taxPerMonth)} in den Steuer-Topf umbuchen und den Stand im Profil unter „Konten & Töpfe“ eintragen.</div>
+            <div className="text-[13px] text-firma-light leading-relaxed">Im Steuer-Topf fehlen {euro(reserveGap)} gegenüber dem Plan. Am besten monatlich {euro(taxPerMonth)} in den Steuer-Topf umbuchen und den Stand im Profil unter „Konten & Töpfe“ eintragen.</div>
           )}
-          <div className="text-[13px] text-ink-muted leading-relaxed">Alles läuft über ein Konto. Was vom Gewinn nicht auf dem Rücklagen-Konto liegt, ist privat verbraucht worden.</div>
+          <div className="text-[13px] text-ink-muted leading-relaxed">Alles läuft über ein Konto. Was vom Gewinn nicht im Steuer-Topf liegt, ist privat verbraucht worden.</div>
         </Card>
 
         <Card className="overflow-hidden">
@@ -226,7 +226,7 @@ export const Firma = () => {
         <label><FieldLabel>Wofür (optional)</FieldLabel>
           <input className="field" placeholder="z. B. Autoreparatur" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
         <div className="text-[13px] text-ink-muted mx-1">Das Geld bleibt auf demselben Konto. Die Entnahme sagt nur: Dieser Teil gehört jetzt dem Haushalt. So weißt du immer, was die Firma noch hat, und hast die Summe für die Steuer parat.</div>
-        {parseEuro(form.amount) > o.available && <div className="text-[13px] text-firma-light mx-1">Das ist mehr, als im Firmentopf frei ist. Dann greifst du die Steuer-Rücklage an.</div>}
+        {parseEuro(form.amount) > o.available && <div className="text-[13px] text-firma-light mx-1">Das ist mehr, als die Firma gerade übrig hat. Dann greifst du die Steuer-Rücklage an.</div>}
       </Sheet>
 
       <AssignSheet target={target} onClose={() => setTarget(null)} onSaved={load} />

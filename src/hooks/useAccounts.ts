@@ -15,11 +15,11 @@ export interface Account {
 
 export const ACCOUNT_LABELS: Record<AccountKind, string> = {
   konto: 'Konto',
-  notgroschen: 'Notgroschen',
+  notgroschen: 'Polster',
   steuer: 'Steuer-Topf',
 };
 
-/** Konto, Notgroschen und Steuer-Topf – die Startwerte für "Frei" und "Autonomie". */
+/** Konto, Polster und Steuer-Topf – die Startwerte für "Frei" und "Autonomie". */
 export const useAccounts = () => {
   const { user } = useAuth();
   const [accounts, setAccounts] = useState<Account[]>([]);

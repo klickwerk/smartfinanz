@@ -53,7 +53,7 @@ const CategoryRow = ({ c, max }: { c: CategoryLine; max: number }) => {
 };
 
 /** Jahre: Jahresübersicht aus importierten Kontoauszügen und Bankdaten. */
-export const Jahre = ({ goProfil }: { goProfil: () => void }) => {
+export const Jahre = ({ goProfil, embedded }: { goProfil: () => void; embedded?: boolean }) => {
   const f = useFinance();
   const [rows, setRows] = useState<YearRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export const Jahre = ({ goProfil }: { goProfil: () => void }) => {
   if (!years.length || !s) {
     return (
       <div className="flex flex-col gap-3">
-        <ScreenTitle eyebrow={f.householdName} title="Jahre" />
+        {!embedded && <ScreenTitle eyebrow={f.householdName} title="Jahre" />}
         <Card className="p-5 flex flex-col gap-3">
           <div className="text-[15px]">Noch keine Kontoauszüge importiert. Lade im Profil unter „Kontoverlauf importieren“ CSV-Exporte hoch, dann entsteht hier die Jahresübersicht.</div>
           <button type="button" onClick={goProfil} className="text-link font-semibold self-start min-h-[44px]">Zum Import</button>
@@ -87,7 +87,7 @@ export const Jahre = ({ goProfil }: { goProfil: () => void }) => {
 
   return (
     <div className="flex flex-col gap-4">
-      <ScreenTitle eyebrow={`${f.householdName} · Jahresübersicht`} title="Jahre" />
+      {!embedded && <ScreenTitle eyebrow={`${f.householdName} · Jahresübersicht`} title="Jahre" />}
       <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1" role="radiogroup" aria-label="Jahr">
         {years.map((y) => (
           <button key={y} type="button" role="radio" aria-checked={y === year} onClick={() => setYear(y)}
@@ -122,7 +122,7 @@ export const Jahre = ({ goProfil }: { goProfil: () => void }) => {
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-12 gap-1 text-[10px] text-ink-muted text-center">{MONTHS.map((m) => <span key={m}>{m}</span>)}</div>
+        <div className="grid grid-cols-12 gap-1 text-[12px] text-ink-muted text-center">{MONTHS.map((m) => <span key={m}>{m}</span>)}</div>
         <div className="text-xs text-ink-muted flex gap-3"><span><i className="inline-block w-2.5 h-2.5 rounded-sm bg-plus/80 mr-1 align-[-1px]" />rein</span><span><i className="inline-block w-2.5 h-2.5 rounded-sm bg-white/50 mr-1 align-[-1px]" />raus</span></div>
       </Card>
 

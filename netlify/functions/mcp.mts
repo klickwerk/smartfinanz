@@ -1,4 +1,4 @@
-// Netlify Function: smartfinanz MCP-Server unter https://financebaby.netlify.app/mcp
+// Netlify Function: Financebaby MCP-Server unter https://financebaby.netlify.app/mcp
 // plus die OAuth-Metadaten unter /.well-known/… (Anmeldung läuft über Supabase Auth).
 import { createClient } from '@supabase/supabase-js';
 import { createMcpHandler } from '../../src/mcp/server.ts';

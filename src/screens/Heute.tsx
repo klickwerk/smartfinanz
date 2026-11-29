@@ -1,19 +1,14 @@
-import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useMemo, useState } from 'react';
 import { useFinance } from '../app/FinanceContext';
-import { freeUntilPayday, monthKey, ringSummary, upcoming, ForecastItem } from '../core/forecast';
-import { Card, Divider, Dot, Pill, RING_COLOR, RING_LABEL, RING_TEXT, PrimaryButton, Sheet, FieldLabel } from '../ui/Glass';
+import { autonomy, monthKey, ringSummary, toItem, ForecastItem } from '../core/forecast';
+import { affordAt, frei } from '../core/spielraum';
+import { useTaxEstimate } from '../hooks/useTaxEstimate';
+import { Card, Divider, Dot, FieldLabel, PrimaryButton, RING_COLOR, RING_LABEL, Sheet } from '../ui/Glass';
 import { RingStack } from '../ui/RingStack';
 import { IconCheck, IconChevronRight, IconSparkle } from '../ui/icons';
-import { autonomy } from '../core/forecast';
-import { dayNum, euro, initials, monthShort, parseEuro, todayLabel } from '../ui/format';
+import { dayNum, euro, monthShort, parseEuro, todayLabel } from '../ui/format';
 import type { Transaction } from '../types';
-import { BankInbox } from './BankInbox';
-import { ZuKlaeren } from './ZuKlaeren';
-import { SpielraumCard } from './SpielraumCard';
-import { BudgetOverview } from './BudgetOverview';
-import { BudgetDetail } from './BudgetDetail';
-import type { Budget } from '../types';
+import { Eingang, useEingang } from './Eingang';
 
 export const ItemRow = ({ item, onOpen, onToggle }: {
   item: ForecastItem; onOpen: (t: Transaction) => void; onToggle: (t: Transaction) => void;
@@ -47,7 +42,7 @@ export const ItemRow = ({ item, onOpen, onToggle }: {
   );
 };
 
-/** Fragen aus den eigenen Daten (Regeln aus dem Konzept: max. 8 Wörter, feste Anfänge). */
+/** Fragen aus den eigenen Daten (max. 8 Wörter, feste Anfänge). */
 const suggestQuestions = (f: ReturnType<typeof useFinance>): string[] => {
   const today = new Date();
   const horizon = new Date(today.getFullYear(), today.getMonth() + 3, 1).toISOString().slice(0, 10);
@@ -55,35 +50,70 @@ const suggestQuestions = (f: ReturnType<typeof useFinance>): string[] => {
   for (const t of f.forecastInput.transactions) {
     if (t.type === 'income' && t.date && t.date <= horizon) incomes.set(t.title, (incomes.get(t.title) || 0) + Math.abs(t.amount));
   }
-  const sources = [...incomes.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  const sources = [...incomes.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name.replace(/\s*\(Woche \d\)/, ''));
   const nonSalary = sources.find((s) => !/gehalt|lohn/i.test(s));
   const goal = f.projects.find((p) => p.status === 'active');
-  const a = autonomy(f.forecastInput);
   const qs: string[] = [];
-  if (nonSalary) qs.push(`Was, wenn ${nonSalary} morgen wegbricht?`);
-  if (a.months === null || a.months < 6) qs.push('Wie viele Monate wären wir unabhängig?');
+  if (nonSalary) qs.push(`Was, wenn ${nonSalary} wegfällt?`);
   if (goal) qs.push(`Geht sich ${goal.title} aus?`);
-  if (qs.length < 3) qs.push('Was bringt ein Sparmonat im Kann-Ring?');
-  if (qs.length < 3) qs.push('Reicht der Topf für die nächste SVS?');
-  return qs.slice(0, 3);
+  qs.push('Wo können wir diesen Monat sparen?');
+  return [...new Set(qs)].slice(0, 3);
 };
 
 const askClaudeUrl = (q: string) =>
-  `https://claude.ai/new?q=${encodeURIComponent(`${q} Nutze bitte den smartfinanz-Konnektor und rechne mit dem Werkzeug szenario.`)}`;
+  `https://claude.ai/new?q=${encodeURIComponent(`${q} Nutze bitte den Financebaby-Konnektor und rechne mit den Werkzeugen spielraum und szenario.`)}`;
 
-export const Heute = ({ onEdit, goRinge, goProfil }: {
-  onEdit: (t: Transaction) => void; goRinge: () => void; goProfil: () => void;
-}) => {
-  const { user } = useAuth();
+const monthName = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
+const signed = (n: number) => `${n < 0 ? '−' : ''}${euro(Math.abs(n))}`;
+
+/** Ruhig-schlafen-Check: vier Punkte, grün = alles gut, sonst steht dabei, was zu tun ist. */
+const Check = ({ ok, title, hint, onClick }: { ok: boolean; title: string; hint: string; onClick?: () => void }) => (
+  <button type="button" onClick={onClick} className="flex items-start gap-2.5 text-left min-h-[44px] py-1">
+    <span className={`mt-[3px] w-[18px] h-[18px] rounded-full flex items-center justify-center flex-shrink-0 ${ok ? 'bg-plus text-black' : 'border-2 border-firma-light'}`}>
+      {ok && <IconCheck size={11} />}
+    </span>
+    <span className="min-w-0">
+      <span className="block text-[14px] font-semibold">{title}</span>
+      <span className={`block text-[13px] leading-snug ${ok ? 'text-ink-muted' : 'text-firma-light'}`}>{hint}</span>
+    </span>
+  </button>
+);
+
+export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r: 'monat' | 'klickwerk' | 'zukunft' | 'profil') => void }) => {
   const f = useFinance();
   const today = new Date();
+  const todayIso = today.toISOString().slice(0, 10);
+  const loading = f.tx.isLoading || f.accounts.loading;
+  const r = useMemo(() => frei(f.forecastInput), [f.forecastInput]);
   const rings = ringSummary(f.forecastInput, monthKey(today));
-  const free = freeUntilPayday(f.forecastInput);
-  const next = upcoming(f.forecastInput, 6);
+  const eingang = useEingang();
+  const tax = useTaxEstimate();
+  const auto = autonomy(f.forecastInput);
+  const [open, setOpen] = useState(false);
   const [balanceOpen, setBalanceOpen] = useState(false);
-  const [budgetDetail, setBudgetDetail] = useState<Budget | null>(null);
   const [balance, setBalance] = useState('');
-  const name = (user?.user_metadata?.full_name as string) || user?.email || '';
+  const [wish, setWish] = useState('');
+  const [wishMonth, setWishMonth] = useState(monthKey(today));
+
+  // Nächste 7 Tage
+  const in7 = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7).toISOString().slice(0, 10);
+  const week = f.forecastInput.transactions
+    .filter((t) => t.date && !t.isBudgetTransaction && t.date >= todayIso && t.date <= in7)
+    .map((t) => toItem(t, f.forecastInput.isDone, today))
+    .filter((i) => !i.done)
+    .sort((a, b) => a.date!.localeCompare(b.date!));
+
+  // Check-Punkte
+  const over = f.forecastInput.budgets.filter((b) => b.isActive && Math.abs(b.spentAmount || 0) > b.budgetedAmount);
+  const planOk = over.length === 0 && (r.free ?? 0) >= 0;
+  const taxNeed = tax.calc?.est.total ?? null;
+  const taxHave = f.accounts.balanceOf('steuer');
+  const polsterMonths = auto.months ?? 0;
+
+  const wishValue = parseEuro(wish);
+  const wishDate = wishMonth === monthKey(today) ? todayIso : `${wishMonth}-01`;
+  const afford = Number.isFinite(wishValue) && wishValue > 0 ? affordAt(f.forecastInput, wishValue, wishDate) : null;
+  const months = Array.from({ length: 12 }, (_, i) => monthKey(new Date(today.getFullYear(), today.getMonth() + i, 1)));
 
   const saveBalance = async () => {
     const v = parseEuro(balance);
@@ -93,105 +123,101 @@ export const Heute = ({ onEdit, goRinge, goProfil }: {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex justify-between items-end">
-        <div>
-          <div className="text-[13px] font-semibold text-ink-muted">{f.householdName} · {todayLabel(today)}</div>
-          <h1 className="text-[34px] font-extrabold tracking-[-.03em] leading-tight">Heute</h1>
-        </div>
-        <button type="button" onClick={goProfil} aria-label="Profil & Einstellungen"
-          className="glass w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold desk:hidden">
-          {initials(name)}
-        </button>
+      <div>
+        <div className="text-[13px] font-semibold text-ink-muted">{f.householdName} · {todayLabel(today)}</div>
+        <h1 className="text-[34px] font-extrabold tracking-[-.03em] leading-tight">Heute</h1>
       </div>
 
-      <div className="grid gap-3 desk:grid-cols-[1.3fr_1fr]">
-        <Card className="rounded-[26px] px-5 py-[18px] flex items-center gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-semibold text-ink-muted">
-              {free.payday ? 'Frei bis zum Gehalt' : 'Frei in den nächsten Wochen'}
-            </div>
-            {free.free !== null ? (
-              <>
-                <div className="text-[50px] font-extrabold tracking-[-.05em] leading-[1.05] bg-gradient-to-b from-white to-[#C7C7CC] bg-clip-text text-transparent num">
-                  {free.free < 0 ? '−' : ''}{euro(free.free)}
-                </div>
-                {free.free >= 0 ? (
-                  <Pill tone="plus" className="mt-1.5"><IconCheck size={12} />≈ {euro(free.perDay!)} pro Tag</Pill>
-                ) : (
-                  <Pill className="mt-1.5">weniger Polster · {free.daysLeft} Tage</Pill>
-                )}
-              </>
-            ) : (
-              <>
-                <div className="text-[15px] text-ink-soft mt-1 leading-snug">Trag deinen Kontostand ein, dann rechne ich aus, was bis zum Gehalt frei ist.</div>
-                <PrimaryButton type="button" className="mt-3 min-h-[44px] text-[15px]" onClick={() => setBalanceOpen(true)}>Kontostand eintragen</PrimaryButton>
-              </>
-            )}
-          </div>
-          <button type="button" onClick={goRinge} aria-label="Ringe ansehen">
-            <RingStack label="Ringe diesen Monat" values={rings.map((r) => ({ ring: r.ring, progress: r.progress }))}
-              center={<div className="text-xs font-bold text-ink-muted tracking-[.06em]">{monthShort(today.toISOString())}</div>} />
-          </button>
-        </Card>
-
-        <div className="grid grid-cols-3 gap-2 desk:grid-cols-1 desk:gap-3">
-          {rings.map((r) => (
-            <button key={r.ring} type="button" onClick={goRinge} className="glass rounded-[18px] px-3 py-2.5 text-left desk:flex desk:items-center desk:justify-between desk:px-5">
-              <div className={`text-xs font-bold ${RING_TEXT[r.ring]}`}>{RING_LABEL[r.ring]}</div>
-              <div>
-                <div className="text-base font-bold num">{euro(r.paid)}</div>
-                <div className="text-xs text-ink-muted num">von {euro(r.planned)}</div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <SpielraumCard />
-
-      <BudgetOverview compact onOpen={setBudgetDetail} />
-      <BudgetDetail budget={budgetDetail} onClose={() => setBudgetDetail(null)} />
-
-      <ZuKlaeren />
-
-      <BankInbox />
-
-      <Card className="rounded-[26px] p-3.5 flex flex-col gap-2">
-        <div className="flex items-center gap-2 px-0.5">
-          <span className="text-[#D7A8FF]"><IconSparkle /></span>
-          <span className="text-[15px] font-bold">Frag dein Geld</span>
-          <button type="button" onClick={goProfil} className="ml-auto text-xs text-ink-muted hover:text-ink">mit Claude, aus euren Zahlen</button>
-        </div>
-        {suggestQuestions(f).map((q) => (
-          <a key={q} href={askClaudeUrl(q)} target="_blank" rel="noopener noreferrer"
-            className="glass-inset flex items-center gap-2.5 px-3.5 py-3 rounded-2xl text-[14px] font-semibold text-ink hover:bg-white/[.12] transition-colors min-h-[44px]">
-            <span className="flex-1">{q}</span><IconChevronRight className="text-ink-faint" />
-          </a>
-        ))}
+      <Card className="rounded-[26px] px-4 py-3 grid grid-cols-1 tab:grid-cols-2 desk:grid-cols-4 gap-x-4">
+        {loading ? <div className="h-[88px] skeleton rounded-2xl col-span-full" /> : (
+          <>
+            <Check ok={planOk} title="Monat im Plan" onClick={() => go('monat')}
+              hint={planOk ? 'Kein Budget überzogen, Frei ist im Plus.' : over.length ? `${over.map((b) => b.name).slice(0, 2).join(', ')} über Budget` : 'Frei ist im Minus. Etwas verschieben oder Kann kürzen.'} />
+            <Check ok={eingang.entries.length === 0} title="Nichts offen"
+              hint={eingang.entries.length === 0 ? 'Keine überfälligen Zahlungen, Eingang leer.' : `${eingang.entries.length} zu erledigen, siehe unten.`} />
+            <Check ok={taxNeed !== null && taxHave >= taxNeed} title="Steuer gedeckt" onClick={() => go('klickwerk')}
+              hint={taxNeed === null ? 'Wird berechnet …' : taxHave >= taxNeed ? `Steuer-Topf reicht (${euro(taxHave)}).` : `Steuer-Topf ${euro(taxHave)} von ${euro(taxNeed)}`} />
+            <Check ok={polsterMonths >= 3} title="Polster da" onClick={() => go('zukunft')}
+              hint={polsterMonths >= 3 ? `Trägt den Muss-Ring ${polsterMonths.toLocaleString('de-AT', { maximumFractionDigits: 1 })} Monate.` : `Trägt Muss ${polsterMonths.toLocaleString('de-AT', { maximumFractionDigits: 1 })} von 3 Monaten.`} />
+          </>
+        )}
       </Card>
 
-      <Card className="rounded-[26px] overflow-hidden">
-        <div className="px-4 pt-3.5 pb-1 text-[15px] font-bold">Als Nächstes</div>
-        {next.length === 0 ? (
-          <div className="px-4 pb-4 pt-1 text-sm text-ink-muted">Nichts offen. Mit dem Plus legst du Einnahmen und Ausgaben an.</div>
-        ) : (
-          next.map((item, i) => (
+      <Card as="button" className="rounded-[26px] px-5 py-[18px] flex items-center gap-4 text-left w-full" onClick={() => (r.free === null ? setBalanceOpen(true) : setOpen(true))}>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-semibold text-ink-muted">{r.payday ? `Frei bis zum Gehalt (${dayNum(r.payday.date)}. ${monthShort(r.payday.date)})` : 'Frei in den nächsten Wochen'}</div>
+          {loading ? <div className="h-[56px] w-[220px] skeleton rounded-2xl mt-1" /> : r.free !== null ? (
+            <>
+              <div className={`text-[50px] font-extrabold tracking-[-.05em] leading-[1.05] num ${r.free < 0 ? 'text-firma-light' : 'bg-gradient-to-b from-white to-[#C7C7CC] bg-clip-text text-transparent'}`}>{signed(r.free)}</div>
+              <div className="text-[14px] text-ink-soft num">{r.free >= 0 ? `≈ ${euro(r.perDay!)} pro Tag · noch ${r.daysLeft} Tage` : `${r.daysLeft} Tage bis zum Gehalt`}</div>
+              {r.later && <div className="text-[13px] text-firma-light mt-1">Später enger: am {dayNum(r.later.date)}. {monthShort(r.later.date)} nur {signed(r.later.balance)}.</div>}
+            </>
+          ) : (
+            <div className="text-[15px] text-ink-soft mt-1 leading-snug">Trag deinen Kontostand ein oder verbinde die Bank im Profil, dann rechne ich aus, was bis zum Gehalt frei ist.</div>
+          )}
+        </div>
+        <div className="hidden min-[380px]:block" aria-hidden>
+          <RingStack label="Ringe diesen Monat" size={92} stroke={9} values={rings.map((x) => ({ ring: x.ring, progress: x.progress }))}
+            center={<div className="text-[12px] font-bold text-ink-muted">{monthShort(todayIso)}</div>} />
+        </div>
+        <IconChevronRight className="text-ink-faint" />
+      </Card>
+
+      <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 items-center" aria-label="Frag dein Geld">
+        <span className="text-[#D7A8FF] flex-shrink-0"><IconSparkle /></span>
+        {suggestQuestions(f).map((q) => (
+          <a key={q} href={askClaudeUrl(q)} target="_blank" rel="noopener noreferrer"
+            className="glass rounded-full px-3.5 min-h-[40px] flex items-center text-[13px] font-semibold whitespace-nowrap hover:bg-white/[.12]">{q}</a>
+        ))}
+      </div>
+
+      <Eingang onEdit={onEdit} />
+
+      {week.length > 0 && (
+        <Card className="rounded-[26px] overflow-hidden">
+          <div className="px-4 pt-3.5 pb-1 text-[16px] font-bold">Nächste 7 Tage</div>
+          {week.map((item, i) => (
             <div key={item.id}>
               {i > 0 && <Divider inset={62} />}
               <ItemRow item={item} onOpen={onEdit} onToggle={f.toggleDone} />
             </div>
-          ))
-        )}
-      </Card>
+          ))}
+        </Card>
+      )}
+
+      <Sheet open={open} onClose={() => setOpen(false)} title="Frei bis zum Gehalt">
+        <div className="flex flex-col gap-1 text-[15px] num">
+          <div className="flex justify-between"><span className="text-ink-muted">Kontostand heute</span><span>{euro(r.parts.konto)}</span></div>
+          <div className="flex justify-between"><span className="text-ink-muted">+ Einnahmen bis zum Gehalt</span><span className="text-plus">+{euro(r.parts.income)}</span></div>
+          <div className="flex justify-between"><span className="text-ink-muted">− Fällige Posten</span><span>−{euro(r.parts.fixed)}</span></div>
+          <div className="flex justify-between"><span className="text-ink-muted">− Budgets anteilig ({r.daysLeft} Tage)</span><span>−{euro(r.parts.budgets)}</span></div>
+          <div className="flex justify-between font-bold border-t border-white/[.1] pt-1"><span>Frei</span><span>{r.free === null ? '–' : signed(r.free)}</span></div>
+        </div>
+        {r.later && <div className="text-[13px] text-firma-light mx-1">Am {dayNum(r.later.date)}. {monthShort(r.later.date)} wird es mit {signed(r.later.balance)} am engsten. Das ist der Stand, der in den nächsten 12 Monaten nicht unterschritten werden sollte.</div>}
+
+        <div className="glass-inset rounded-2xl p-3.5 flex flex-col gap-2.5">
+          <div className="text-[15px] font-bold">Kann ich mir das leisten?</div>
+          <div className="grid grid-cols-2 gap-2">
+            <label><FieldLabel>Betrag</FieldLabel>
+              <input className="field num" inputMode="decimal" placeholder="z. B. 300" value={wish} onChange={(e) => setWish(e.target.value.replace(/[^0-9,.]/g, ''))} /></label>
+            <label><FieldLabel>Wann</FieldLabel>
+              <select className="field" value={wishMonth} onChange={(e) => setWishMonth(e.target.value)}>
+                {months.map((m, i) => <option key={m} value={m}>{i === 0 ? 'jetzt' : monthName(m)}</option>)}
+              </select></label>
+          </div>
+          {afford && (afford.ok
+            ? <div className="text-[14px] text-plus font-semibold">Ja. Danach bleiben im engsten Moment noch {euro(afford.lowest.balance)}.</div>
+            : <div className="text-[14px] text-firma-light font-semibold">Wird eng: am {dayNum(afford.lowest.date)}. {monthShort(afford.lowest.date)} würden {euro(-afford.lowest.balance)} fehlen. Probier einen späteren Monat.</div>)}
+        </div>
+        <div className="text-[13px] text-ink-muted mx-1">Eingerechnet sind alle geplanten Posten, Budgets, SVS und die Steuer-Rücklage. Schwankende Einnahmen wie ElevenLabs zählen mit dem Durchschnitt.</div>
+        <button type="button" onClick={() => { setOpen(false); go('monat'); }} className="text-link font-semibold min-h-[44px] self-start">Monat und Ringe ansehen</button>
+      </Sheet>
 
       <Sheet open={balanceOpen} onClose={() => setBalanceOpen(false)} title="Kontostand"
         actions={<button type="button" onClick={saveBalance} className="text-link font-bold text-[16px] min-h-[44px]">Sichern</button>}>
-        <label>
-          <FieldLabel>Was ist heute auf dem Konto?</FieldLabel>
-          <input className="field num" inputMode="decimal" autoFocus placeholder="z. B. 2.400" value={balance}
-            onChange={(e) => setBalance(e.target.value.replace(/[^0-9,.-]/g, ''))} />
-        </label>
-        <div className="text-sm text-ink-muted mx-1">Notgroschen und Steuer-Topf trägst du unter Ziele ein.</div>
+        <label><FieldLabel>Was ist heute auf dem Konto?</FieldLabel>
+          <input className="field num" inputMode="decimal" autoFocus placeholder="z. B. 2.400" value={balance} onChange={(e) => setBalance(e.target.value.replace(/[^0-9,.-]/g, ''))} /></label>
+        <PrimaryButton type="button" onClick={saveBalance}>Sichern</PrimaryButton>
       </Sheet>
     </div>
   );

@@ -6,13 +6,10 @@ import { FinanceProvider } from './app/FinanceContext';
 import { Shell, useRoute } from './app/Shell';
 import { FarbweltProvider } from './ui/Farbwelt';
 import { Heute } from './screens/Heute';
-import { Ringe } from './screens/Ringe';
-import { Planung } from './screens/Planung';
-import { Ziele } from './screens/Ziele';
-import { Profil } from './screens/Profil';
-import { Toepfe } from './screens/Toepfe';
+import { Monat } from './screens/Monat';
 import { Firma } from './screens/Firma';
-import { Jahre } from './screens/Jahre';
+import { Zukunft } from './screens/Zukunft';
+import { Profil } from './screens/Profil';
 import { Erfassen } from './screens/Erfassen';
 import { Consent } from './screens/Consent';
 import { BankCallback } from './screens/BankCallback';
@@ -27,13 +24,10 @@ const SignedInApp = () => {
   return (
     <FinanceProvider>
       <Shell route={route} go={go} onNew={openNew}>
-        {route === 'heute' && <Heute onEdit={openEdit} goRinge={() => go('ringe')} goProfil={() => go('profil')} />}
-        {route === 'toepfe' && <Toepfe onEdit={openEdit} />}
-        {route === 'firma' && <Firma />}
-        {route === 'jahre' && <Jahre goProfil={() => go('profil')} />}
-        {route === 'ringe' && <Ringe />}
-        {route === 'planung' && <Planung onEdit={openEdit} />}
-        {route === 'ziele' && <Ziele />}
+        {route === 'heute' && <Heute onEdit={openEdit} go={go} />}
+        {route === 'monat' && <Monat onEdit={openEdit} />}
+        {route === 'klickwerk' && <Firma />}
+        {route === 'zukunft' && <Zukunft goProfil={() => go('profil')} />}
         {route === 'profil' && <Profil />}
       </Shell>
       <Erfassen open={sheet.open} editing={sheet.editing} onClose={() => setSheet({ open: false, editing: null })} />

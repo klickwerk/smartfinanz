@@ -35,7 +35,7 @@ type SheetState =
   | { type: 'deposit'; goal: FinancialProject }
   | null;
 
-export const Ziele = () => {
+export const Ziele = ({ embedded }: { embedded?: boolean } = {}) => {
   const f = useFinance();
   const { user } = useAuth();
   const today = new Date();
@@ -79,12 +79,12 @@ export const Ziele = () => {
   const months = a.months;
   return (
     <div className="flex flex-col gap-3">
-      <ScreenTitle eyebrow={f.householdName} title="Ziele" />
+      {!embedded && <ScreenTitle eyebrow={f.householdName} title="Ziele" />}
       <div className="grid gap-3 desk:grid-cols-2 desk:items-start">
         <Card className="p-[18px] flex flex-col gap-3">
           <div className="flex items-center gap-4">
             <SingleRing size={112} stroke={13} label="Autonomie" color="#30D158" progress={months ? months / AUTONOMY_GOAL : 0}
-              center={<><div className="text-[22px] font-extrabold num">{months === null ? '–' : months.toLocaleString('de-AT', { maximumFractionDigits: 1 })}</div><div className="text-[11px] text-ink-muted">Monate</div></>} />
+              center={<><div className="text-[22px] font-extrabold num">{months === null ? '–' : months.toLocaleString('de-AT', { maximumFractionDigits: 1 })}</div><div className="text-[12px] text-ink-muted">Monate</div></>} />
             <div className="flex-1">
               <div className="eyebrow text-plus">Finanzielle Autonomie</div>
               <div className="text-[20px] font-extrabold tracking-[-.02em] leading-tight mt-1">Ziel: {AUTONOMY_GOAL} Monate frei</div>

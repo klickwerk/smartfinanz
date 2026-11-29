@@ -37,7 +37,7 @@ body {
     font-size: 17px;
   }
   .field:focus { outline: 2px solid #64D2FF; outline-offset: 1px; }
-  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+  .eyebrow { font-size: 14px; font-weight: 700; letter-spacing: 0.01em; }
   .num { font-variant-numeric: tabular-nums; }
 }
 
@@ -258,3 +258,7 @@ input[type="date"]::-webkit-scrollbar-thumb:hover {
     padding: 0.5rem !important;
   }
 }
+/* Ladezustand: Skelett statt springender Zahlen */
+.skeleton { background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.12), rgba(255,255,255,.06)); background-size: 200% 100%; }
+@media (prefers-reduced-motion: no-preference) { .skeleton { animation: skeleton 1.4s ease-in-out infinite; } }
+@keyframes skeleton { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }

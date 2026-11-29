@@ -109,8 +109,8 @@ export const AuthForm: React.FC = () => {
 
   const getSubtitle = () => {
     switch (mode) {
-      case 'login': return 'Melde dich bei smartfinanz an';
-      case 'register': return 'Erstelle dein smartfinanz-Konto';
+      case 'login': return 'Melde dich bei Financebaby an';
+      case 'register': return 'Erstelle dein Financebaby-Konto';
       case 'forgot-password': return 'Gib deine E-Mail-Adresse ein, um dein Passwort zurückzusetzen';
       case 'code': return codeSent ? 'Gib den Code aus der E-Mail ein' : 'Ohne Passwort: Wir schicken dir einen Code per E-Mail';
     }

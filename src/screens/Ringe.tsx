@@ -12,7 +12,7 @@ import type { Budget, CostKind, Ring } from '../types';
 const emptyBudget = { name: '', ring: 'muss' as Ring, kind: 'schwankt' as CostKind, amount: '', spent: '', personId: '' };
 
 /** Budget anlegen oder ändern: monatlicher Topf in einem Ring, z. B. "Essen & Haushalt". */
-const BudgetSheet = ({ budget, onClose }: { budget: Budget | 'new' | null; onClose: () => void }) => {
+export const BudgetSheet = ({ budget, onClose }: { budget: Budget | 'new' | null; onClose: () => void }) => {
   const f = useFinance();
   const editing = budget && budget !== 'new' ? budget : null;
   const [form, setForm] = useState(() =>

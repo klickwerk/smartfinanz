@@ -1,61 +1,28 @@
-import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { useState } from 'react';
 import { useFinance } from '../app/FinanceContext';
-import { loadYearRows } from '../app/historyImport';
-import { estimateTax } from '../core/tax';
-import type { YearRow } from '../core/years';
+import { useTaxEstimate } from '../hooks/useTaxEstimate';
 import { Card, FieldLabel, Segmented, Sheet } from '../ui/Glass';
 import { euro, parseEuro } from '../ui/format';
 
-type Settings = { id?: string; employment_taxable: number; withheld_tax: number; familienbonus: number; reserve_rate: number };
-const DEFAULTS: Settings = { employment_taxable: 0, withheld_tax: 0, familienbonus: 0, reserve_rate: 0.4 };
 
 /** Firma → Steuer & SVS: was 2026 voraussichtlich nachzuzahlen ist und wie viel monatlich zurückgelegt werden sollte. */
 export const TaxCard = () => {
   const f = useFinance();
-  const year = new Date().getFullYear();
-  const [rows, setRows] = useState<YearRow[] | null>(null);
-  const [s, setS] = useState<Settings>(DEFAULTS);
+  const { year, settings: s, calc, save: saveSettings } = useTaxEstimate();
   const [edit, setEdit] = useState(false);
   const [form, setForm] = useState({ lohn: '', lst: '', fb: 'voll' as 'voll' | 'halb' | 'kein', quote: '40' });
-
-  useEffect(() => {
-    loadYearRows().then(({ rows }) => setRows(rows.filter((r) => r.date.startsWith(String(year)))));
-    supabase.from('tax_settings').select('*').eq('year', year).maybeSingle().then(({ data }) => {
-      if (data) setS({ id: data.id, employment_taxable: Number(data.employment_taxable), withheld_tax: Number(data.withheld_tax), familienbonus: Number(data.familienbonus), reserve_rate: Number(data.reserve_rate) });
-    });
-  }, [year]);
-
-  const calc = useMemo(() => {
-    if (!rows) return null;
-    const firma = rows.filter((r) => r.area === 'firma' && r.group !== 'transfer');
-    const income = firma.filter((r) => r.group === 'einnahme').reduce((a, r) => a + r.amount, 0);
-    const costs = firma.filter((r) => r.group === 'ausgabe').reduce((a, r) => a - r.amount, 0);
-    const svsPaid = firma.filter((r) => /svs/i.test(r.category)).reduce((a, r) => a - r.amount, 0);
-    const now = new Date();
-    const monthsDone = now.getMonth() + now.getDate() / new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    // Hochrechnung aufs ganze Jahr: Schnitt der letzten drei Monate für den Rest
-    const since = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate()).toISOString().slice(0, 10);
-    const recent = firma.filter((r) => r.date >= since).reduce((a, r) => a + (r.group === 'einnahme' ? r.amount : r.amount), 0);
-    const profitSoFar = income - costs;
-    const profit = profitSoFar + Math.max(0, recent / 3) * Math.max(0, 12 - monthsDone);
-    const est = estimateTax({ employmentTaxable: s.employment_taxable, withheldTax: s.withheld_tax, profit, svsPaid, familienbonus: s.familienbonus });
-    return { income, costs, profitSoFar, profit, svsPaid, est };
-  }, [rows, s]);
 
   const reserve = f.accounts.balanceOf('steuer');
   const gap = calc ? Math.max(0, calc.est.total - reserve) : 0;
   const dueMonths = Math.max(1, (year + 1 - new Date().getFullYear()) * 12 + 6 - new Date().getMonth()); // grob bis Mitte nächsten Jahres
-  const firmPerMonth = calc ? calc.income / Math.max(1, new Date().getMonth() + 1) : 0;
+  const firmPerMonth = calc ? calc.firmPerMonth : 0;
 
   const open = () => {
     setForm({ lohn: String(s.employment_taxable || ''), lst: String(s.withheld_tax || ''), fb: s.familienbonus >= 1900 ? 'voll' : s.familienbonus > 0 ? 'halb' : 'kein', quote: String(Math.round(s.reserve_rate * 100)) });
     setEdit(true);
   };
   const save = async () => {
-    const next = { year, employment_taxable: parseEuro(form.lohn) || 0, withheld_tax: parseEuro(form.lst) || 0, familienbonus: form.fb === 'voll' ? 2000 : form.fb === 'halb' ? 1000 : 0, reserve_rate: Math.min(1, Math.max(0, (parseEuro(form.quote) || 40) / 100)), family_id: f.family.userFamilyId };
-    const { data } = await supabase.from('tax_settings').upsert(next, { onConflict: 'created_by,year' }).select('*').single();
-    if (data) setS({ id: data.id, ...next });
+    await saveSettings({ employment_taxable: parseEuro(form.lohn) || 0, withheld_tax: parseEuro(form.lst) || 0, familienbonus: form.fb === 'voll' ? 2000 : form.fb === 'halb' ? 1000 : 0, reserve_rate: Math.min(1, Math.max(0, (parseEuro(form.quote) || 40) / 100)) }, f.family.userFamilyId);
     setEdit(false);
   };
 

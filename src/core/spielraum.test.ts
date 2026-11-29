@@ -45,3 +45,32 @@ describe('spielraum', () => {
     expect(s.free).toBe(800);
   });
 });
+
+import { frei } from './spielraum.ts';
+describe('frei', () => {
+  it('bis zum Gehalt: Kontostand − Fixes − anteilige Budgets, Warnung wenn später enger', () => {
+    const budget: Budget = { id: 'b', name: 'Lebensmittel', category: 'x', budgetedAmount: 930, spentAmount: 0, startDate: '2026-12-01', endDate: '2026-12-31', recurrence: 'monthly', color: '', isActive: true };
+    const bt = tx('b_dez', -930, '2026-12-01', { isBudgetTransaction: true, budgetId: 'b' });
+    const f = frei(input([
+      bt,
+      tx('Holz', -100, '2026-12-10'),
+      tx('Gehalt', 1629, '2026-12-23'),
+      tx('Versicherung', -2000, '2027-01-05'),
+    ], 1000, [budget]));
+    expect(f.payday?.title).toBe('Gehalt');
+    expect(f.daysLeft).toBe(18);
+    // Dezember: 930 € Rest auf 27 Tage (5.–31.), 18 Tage bis zum Gehalt
+    expect(f.parts.budgets).toBeCloseTo((930 / 27) * 18, 1);
+    expect(f.free).toBeCloseTo(1000 - 100 - (930 / 27) * 18, 1);
+    expect(f.later).not.toBeNull();
+  });
+});
+
+import { affordAt } from './spielraum.ts';
+describe('affordAt', () => {
+  it('rechnet die Anschaffung im gewählten Monat ein', () => {
+    const inp = input([tx('Gehalt', 1000, '2027-01-23'), tx('Miete', -900, '2027-02-01')], 300);
+    expect(affordAt(inp, 400, '2026-12-10')!.ok).toBe(false);
+    expect(affordAt(inp, 300, '2027-01-25')!.ok).toBe(true);
+  });
+});

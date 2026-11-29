@@ -51,7 +51,7 @@ describe('MCP server', () => {
   it('initializes, lists tools and ignores notifications', async () => {
     const init = await (await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, 'good')).json();
     expect(init.result.protocolVersion).toBe('2025-06-18');
-    expect(init.result.serverInfo.name).toBe('smartfinanz');
+    expect(init.result.serverInfo.name).toBe('financebaby');
     const list = await (await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, 'good')).json();
     expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(
       ['ueberblick', 'monatsplan', 'ringe', 'ziele', 'szenario', 'buchung_anlegen', 'erledigt_markieren', 'kontostand_setzen', 'spielraum', 'budgets', 'bank_offen', 'bank_zuordnen', 'zu_klaeren', 'zu_klaeren_anlegen', 'zu_klaeren_erledigt'],

@@ -74,7 +74,7 @@ export const Profil = () => {
         <PeopleSection />
       </Section>
 
-      <Section title="Konten & Töpfe">
+      <Section title="Konten">
         <Card className="overflow-hidden">
           {(['konto', 'notgroschen', 'steuer'] as AccountKind[]).map((k, i) => (
             <div key={k}>
@@ -96,13 +96,6 @@ export const Profil = () => {
         <ImportSection />
       </Section>
 
-      <Section title="Ziele & Ringe">
-        <Card className="overflow-hidden">
-          <Row onClick={() => { window.location.hash = '/ziele'; }} chevron><span className="flex-1 text-[15px]">Ziele & Sparziele</span></Row>
-          <Divider />
-          <Row onClick={() => { window.location.hash = '/ringe'; }} chevron><span className="flex-1 text-[15px]">Ringe & Budgets</span></Row>
-        </Card>
-      </Section>
 
       <Section title="Mit Claude verbinden">
         <ConnectClaude />

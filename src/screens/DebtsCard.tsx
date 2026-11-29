@@ -7,7 +7,7 @@ import { euro, parseEuro } from '../ui/format';
 
 const monthYear = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 7)}-01T00:00:00`).toLocaleDateString('de-AT', { month: 'short', year: 'numeric' }) : '–');
 
-/** Töpfe → Schulden & Raten: Restschuld, letzte Rate, Fortschritt und was Ratenkäufe kosten. */
+/** Monat → Schulden & Raten: Restschuld, letzte Rate, Fortschritt und was Ratenkäufe kosten. */
 export const DebtsCard = () => {
   const [debts, setDebts] = useState<Debt[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);

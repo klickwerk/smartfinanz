@@ -1,27 +1,28 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Backdrop, FARBWELTEN, Farbwelt, useFarbwelt } from '../ui/Farbwelt';
-import { IconYears, IconBriefcase, IconCalendar, IconGoal, IconHome, IconPlus, IconPots, IconRings } from '../ui/icons';
+import { IconBriefcase, IconGoal, IconHome, IconPlus, IconRings } from '../ui/icons';
+import { useAuth } from '../context/AuthContext';
 import { initials } from '../ui/format';
 import { useFinance } from './FinanceContext';
 
-export type Route = 'heute' | 'toepfe' | 'firma' | 'jahre' | 'ringe' | 'planung' | 'ziele' | 'profil';
+export type Route = 'heute' | 'monat' | 'klickwerk' | 'zukunft' | 'profil';
 
-const NAV: { id: Exclude<Route, 'profil'>; label: string; Icon: (p: { size?: number }) => JSX.Element; mobile?: false }[] = [
+const NAV: { id: Exclude<Route, 'profil'>; label: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
   { id: 'heute', label: 'Heute', Icon: IconHome },
-  { id: 'toepfe', label: 'Töpfe', Icon: IconPots },
-  { id: 'firma', label: 'Firma', Icon: IconBriefcase },
-  { id: 'jahre', label: 'Jahre', Icon: IconYears },
-  { id: 'ringe', label: 'Ringe', Icon: IconRings, mobile: false },
-  { id: 'planung', label: 'Planung', Icon: IconCalendar },
-  { id: 'ziele', label: 'Ziele', Icon: IconGoal, mobile: false },
+  { id: 'monat', label: 'Monat', Icon: IconRings },
+  { id: 'klickwerk', label: 'Klickwerk', Icon: IconBriefcase },
+  { id: 'zukunft', label: 'Zukunft', Icon: IconGoal },
 ];
 
-const ROUTES: Route[] = ['heute', 'toepfe', 'firma', 'jahre', 'ringe', 'planung', 'ziele', 'profil'];
+const ROUTES: Route[] = ['heute', 'monat', 'klickwerk', 'zukunft', 'profil'];
+// Alte Adressen aus Version 1 landen im neuen Bereich
+const LEGACY: Record<string, Route> = { toepfe: 'monat', ringe: 'monat', planung: 'monat', firma: 'klickwerk', ziele: 'zukunft', jahre: 'zukunft' };
 
 /** Einfaches Hash-Routing (#/ringe), damit Zurück-Button und Links funktionieren. */
 export const useRoute = (fallback: Route) => {
   const read = (): Route => {
-    const r = window.location.hash.replace(/^#\/?/, '') as Route;
+    const raw = window.location.hash.replace(/^#\/?/, '');
+    const r = (LEGACY[raw] || raw) as Route;
     return ROUTES.includes(r) ? r : fallback;
   };
   const [route, setRoute] = useState<Route>(read);
@@ -88,6 +89,8 @@ export const Shell = ({ route, go, onNew, children }: {
   route: Route; go: (r: Route) => void; onNew: () => void; children: ReactNode;
 }) => {
   const { householdName } = useFinance();
+  const { user } = useAuth();
+  const me = initials((user?.user_metadata?.full_name as string) || user?.email || '');
   return (
     <div className="min-h-screen text-ink">
       <Backdrop />
@@ -96,7 +99,7 @@ export const Shell = ({ route, go, onNew, children }: {
       <aside className="hidden desk:flex fixed left-0 top-0 bottom-0 w-[264px] p-5 flex-col gap-6 z-20">
         <div className="glass rounded-[26px] p-5 flex-1 flex flex-col gap-6">
           <div>
-            <div className="text-[13px] font-semibold text-ink-muted">smartfinanz</div>
+            <div className="text-[13px] font-semibold text-ink-muted">Financebaby</div>
             <div className="text-[22px] font-extrabold tracking-[-.02em]">{householdName}</div>
           </div>
           <nav className="flex flex-col gap-1" aria-label="Hauptnavigation">
@@ -104,7 +107,7 @@ export const Shell = ({ route, go, onNew, children }: {
               <a key={n.id} href={`#/${n.id}`} aria-current={route === n.id ? 'page' : undefined}
                 className={`min-h-[44px] px-3 rounded-xl flex items-center gap-3 text-[15px] font-semibold transition-colors ${route === n.id ? 'bg-white/[.16] text-white' : 'text-ink-soft hover:bg-white/[.06]'}`}>
                 {n.id !== 'profil' && <n.Icon size={20} />}
-                {n.id === 'profil' && <span className="w-5 h-5 rounded-full bg-white/20 text-[10px] flex items-center justify-center">P</span>}
+                {n.id === 'profil' && <span className="w-6 h-6 rounded-full bg-white/20 text-[12px] font-bold flex items-center justify-center">{me}</span>}
                 {n.label}
               </a>
             ))}
@@ -113,7 +116,7 @@ export const Shell = ({ route, go, onNew, children }: {
             <IconPlus size={18} /> Neu erfassen
           </button>
           <div className="mt-auto flex flex-col gap-2">
-            <div className="text-[12px] font-bold uppercase tracking-[.06em] text-ink-muted">Farbwelt</div>
+            <div className="text-[13px] font-semibold text-ink-muted">Farbwelt</div>
             <FarbweltDots />
           </div>
         </div>
@@ -131,7 +134,13 @@ export const Shell = ({ route, go, onNew, children }: {
             ))}
           </nav>
           <FabButton onClick={onNew} size={52} />
+          <a href="#/profil" aria-label="Profil & Einstellungen" className="glass w-[52px] h-[52px] rounded-full flex items-center justify-center text-sm font-bold">{me}</a>
         </div>
+        {/* Handy: Profil von jeder Seite oben rechts */}
+        {route !== 'profil' && (
+          <a href="#/profil" aria-label="Profil & Einstellungen"
+            className="tab:hidden absolute right-[18px] top-[max(16px,env(safe-area-inset-top))] z-20 glass w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold">{me}</a>
+        )}
 
         <div className="mx-auto w-full max-w-[1120px] px-[18px] tab:px-6 desk:px-10 pt-4 desk:pt-8 pb-[130px] tab:pb-16">
           {children}
@@ -141,7 +150,7 @@ export const Shell = ({ route, go, onNew, children }: {
       {/* Handy: schwebende Tab-Leiste + Plus */}
       <nav className="tab:hidden fixed left-4 right-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-30 flex gap-2.5 items-center" aria-label="Hauptnavigation">
         <div className="glass rounded-full p-[5px] flex gap-0.5 flex-1">
-          {NAV.filter((n) => n.mobile !== false).map((n) => (
+          {NAV.map((n) => (
             <a key={n.id} href={`#/${n.id}`} aria-current={route === n.id ? 'page' : undefined}
               onClick={() => go(n.id)}
               className={`flex-1 min-h-[52px] rounded-full flex flex-col items-center justify-center gap-0.5 text-xs font-semibold ${route === n.id ? 'bg-white/[.16] text-white' : 'text-ink-soft'}`}>
