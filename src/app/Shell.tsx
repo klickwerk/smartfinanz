@@ -60,9 +60,9 @@ export const MemberChips = () => {
           <button key={m.id} type="button" role="radio" aria-checked={on} onClick={() => setPerson(m.id)}
             className={`flex items-center gap-2 min-h-[40px] pl-1.5 pr-3.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${on ? 'bg-white/90 text-black' : 'glass text-ink'}`}>
             <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${on ? 'bg-black text-white' : 'bg-white/[.12]'}`}>
-              {m.id === 'overall' ? 'A' : initials(m.name)}
+              {m.id === 'overall' ? '🏠' : initials(m.name)}
             </span>
-            {m.id === 'overall' ? 'Alle' : m.name}
+            {m.id === 'overall' ? 'Haushalt' : m.name}
           </button>
         );
       })}

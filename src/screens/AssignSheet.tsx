@@ -74,7 +74,7 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
       budget_id: kind === 'budget' ? budgetId || null : null,
       category: kind === 'budget' ? budget?.name || null : kind === 'transfer' ? 'Umbuchung' : category.trim() || null,
       ring: kind === 'budget' ? budget?.ring || null : kind === 'expense' ? ring : kind === 'income' && isFirma ? 'firma' : null,
-      person_id: kind === 'budget' ? budget?.personId || null : isFirma ? null : personId || null,
+      person_id: kind === 'budget' ? personId || budget?.personId || null : isFirma ? null : personId || null,
       project: isFirma ? project || 'Klickwerk allgemein' : null,
     }, { learn, familyId: f.family.userFamilyId });
     await f.bank.reload();
@@ -123,16 +123,16 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
                 ))}
               </div></div>
           )}
-          {(kind === 'expense' || kind === 'income') && !isFirma && f.people.people.filter((p) => p.kind !== 'firma').length > 0 && (
+          {(kind === 'expense' || kind === 'income' || kind === 'budget') && !isFirma && f.people.people.filter((p) => p.kind !== 'firma').length > 0 && (
             <label><FieldLabel>Für wen</FieldLabel>
               <select className="field" value={personId} onChange={(e) => setPersonId(e.target.value)}>
-                <option value="">Haushalt allgemein</option>
+                <option value="">Ganzer Haushalt</option>
                 {f.people.people.filter((p) => p.kind !== 'firma').map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select></label>
           )}
           {kind === 'transfer' && <div className="text-[13px] text-ink-muted mx-1">Geld zwischen euren eigenen Konten. Zählt nicht als Ausgabe.</div>}
           <div className="flex items-center gap-3 mx-1">
-            <span className="flex-1 text-[14px]">Künftige Umsätze von „{learnPattern(target)}“ genauso zuordnen</span>
+            <span className="flex-1 text-[14px]">Künftige Umsätze von „{learnPattern(target)}“ genauso zuordnen{personId && !isFirma ? ` (auch für ${f.people.people.find((p) => p.id === personId)?.name})` : ''}</span>
             <Toggle label="Regel merken" checked={learn} onChange={setLearn} />
           </div>
         </>
