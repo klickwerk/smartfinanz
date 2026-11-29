@@ -20,6 +20,7 @@ export interface AssignTarget {
   category?: string | null;
   ring?: Ring | null;
   personId?: string | null;
+  project?: string | null;
 }
 
 /** Einen Bankumsatz zuordnen oder umhängen – mit optionaler Regel für künftige Umsätze. */
@@ -32,6 +33,7 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
   const [ring, setRing] = useState<Ring>('kann');
   const [personId, setPersonId] = useState('');
   const [learn, setLearn] = useState(true);
+  const [project, setProject] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -42,6 +44,7 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
     setCategory(target.kind === 'budget' ? '' : target.category || '');
     setRing(target.ring || 'kann');
     setPersonId(target.personId || '');
+    setProject(target.project || '');
     setLearn(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.id]);
@@ -58,6 +61,7 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
       category: kind === 'budget' ? budget?.name || null : kind === 'transfer' ? 'Umbuchung' : category.trim() || null,
       ring: kind === 'budget' ? budget?.ring || null : kind === 'expense' ? ring : null,
       person_id: kind === 'budget' ? budget?.personId || null : personId || null,
+      project: kind === 'expense' || kind === 'income' ? project.trim() || null : null,
     }, { learn, familyId: f.family.userFamilyId });
     await f.bank.reload();
     setSaving(false);
@@ -100,6 +104,11 @@ export const AssignSheet = ({ target, onClose, onSaved }: { target: AssignTarget
                   </select></label>
               )}
             </>
+          )}
+          {(kind === 'expense' || kind === 'income') && (
+            <label><FieldLabel>Firmenprojekt (falls Firma)</FieldLabel>
+              <input className="field" list="sf-projects" value={project} placeholder="z. B. HypeRate" onChange={(e) => setProject(e.target.value)} />
+              <datalist id="sf-projects">{['HypeRate', 'ElevenLabs Voices', 'Kundenprojekte', 'Klickwerk allgemein'].map((p) => <option key={p} value={p} />)}</datalist></label>
           )}
           {kind === 'transfer' && <div className="text-[13px] text-ink-muted mx-1">Geld zwischen euren eigenen Konten. Zählt nicht als Ausgabe.</div>}
           <div className="flex items-center gap-3 mx-1">

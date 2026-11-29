@@ -34,6 +34,7 @@ export const rowToTransaction = (row: Row): Transaction => ({
   kind: row.kind || 'fix',
   flexibleUntil: row.flexible_until ?? null,
   personId: row.person_id ?? null,
+  project: row.project ?? null,
 });
 
 export const rowToBudget = (row: Row): Budget => ({

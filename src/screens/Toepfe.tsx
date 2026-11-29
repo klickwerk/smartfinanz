@@ -137,7 +137,10 @@ export const Toepfe = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
           const max = a.pots[0]?.perMonth || 1;
           return (
             <section key={a.area} className="flex flex-col gap-2">
-              <h2 className="eyebrow text-ink-muted mx-1 text-xs">{AREA_LABEL[a.area]} · Ausgaben-Töpfe</h2>
+              <div className="flex items-baseline mx-1">
+                <h2 className="eyebrow text-ink-muted text-xs flex-1">{AREA_LABEL[a.area]} · Ausgaben-Töpfe</h2>
+                {a.area === 'firma' && <a href="#/firma" className="text-link text-[14px] font-semibold">Firmentopf →</a>}
+              </div>
               <Card className="overflow-hidden">
                 {a.pots.map((p) => <PotRow key={p.key} pot={p} max={max} onOpen={onEdit} onBudget={setDetail} />)}
                 {a.pots.length === 0 && <div className="p-4 text-sm text-ink-muted">Noch nichts geplant.</div>}

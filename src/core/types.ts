@@ -23,6 +23,7 @@ export interface Transaction {
   kind?: CostKind; // fix oder schwankt
   flexibleUntil?: string | null; // "Kann warten" bis zu diesem Datum
   personId?: string | null; // Person oder Bereich (Finn, Alex, Klickwerk …)
+  project?: string | null; // Firmenprojekt (HypeRate, ElevenLabs Voices …)
 }
 
 export type Ring = 'muss' | 'kann' | 'firma';

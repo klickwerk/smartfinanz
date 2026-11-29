@@ -1,20 +1,21 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Backdrop, FARBWELTEN, Farbwelt, useFarbwelt } from '../ui/Farbwelt';
-import { IconCalendar, IconGoal, IconHome, IconPlus, IconPots, IconRings } from '../ui/icons';
+import { IconBriefcase, IconCalendar, IconGoal, IconHome, IconPlus, IconPots, IconRings } from '../ui/icons';
 import { initials } from '../ui/format';
 import { useFinance } from './FinanceContext';
 
-export type Route = 'heute' | 'toepfe' | 'ringe' | 'planung' | 'ziele' | 'profil';
+export type Route = 'heute' | 'toepfe' | 'firma' | 'ringe' | 'planung' | 'ziele' | 'profil';
 
-const NAV: { id: Exclude<Route, 'profil'>; label: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
+const NAV: { id: Exclude<Route, 'profil'>; label: string; Icon: (p: { size?: number }) => JSX.Element; mobile?: false }[] = [
   { id: 'heute', label: 'Heute', Icon: IconHome },
   { id: 'toepfe', label: 'Töpfe', Icon: IconPots },
-  { id: 'ringe', label: 'Ringe', Icon: IconRings },
+  { id: 'firma', label: 'Firma', Icon: IconBriefcase },
+  { id: 'ringe', label: 'Ringe', Icon: IconRings, mobile: false },
   { id: 'planung', label: 'Planung', Icon: IconCalendar },
   { id: 'ziele', label: 'Ziele', Icon: IconGoal },
 ];
 
-const ROUTES: Route[] = ['heute', 'toepfe', 'ringe', 'planung', 'ziele', 'profil'];
+const ROUTES: Route[] = ['heute', 'toepfe', 'firma', 'ringe', 'planung', 'ziele', 'profil'];
 
 /** Einfaches Hash-Routing (#/ringe), damit Zurück-Button und Links funktionieren. */
 export const useRoute = (fallback: Route) => {
@@ -139,7 +140,7 @@ export const Shell = ({ route, go, onNew, children }: {
       {/* Handy: schwebende Tab-Leiste + Plus */}
       <nav className="tab:hidden fixed left-4 right-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-30 flex gap-2.5 items-center" aria-label="Hauptnavigation">
         <div className="glass rounded-full p-[5px] flex gap-0.5 flex-1">
-          {NAV.map((n) => (
+          {NAV.filter((n) => n.mobile !== false).map((n) => (
             <a key={n.id} href={`#/${n.id}`} aria-current={route === n.id ? 'page' : undefined}
               onClick={() => go(n.id)}
               className={`flex-1 min-h-[52px] rounded-full flex flex-col items-center justify-center gap-0.5 text-xs font-semibold ${route === n.id ? 'bg-white/[.16] text-white' : 'text-ink-soft'}`}>

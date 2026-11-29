@@ -111,6 +111,7 @@ export interface Classification {
   category?: string;
   ring?: 'muss' | 'kann' | 'firma' | null;
   personName?: string;
+  project?: string;
   by: 'regel' | 'gelernt';
 }
 
@@ -121,6 +122,7 @@ export interface LearnedRule {
   category?: string | null;
   ring?: 'muss' | 'kann' | 'firma' | null;
   person_id?: string | null;
+  project?: string | null;
 }
 
 type Builtin = { re: RegExp; c: Omit<Classification, 'by'> };
@@ -130,7 +132,11 @@ const BUILTIN: Builtin[] = [
   // Eigene Umbuchungen zwischen Konten, Pockets, Tagesgeld
   { re: /hendrikje( alexis)? wagner|laura hendrikje|payment from laura|tagesgeld|eur personal|negative balance|balance was still negative|vivid money|alexander holzreiter & laura/, c: { kind: 'transfer', category: 'Umbuchung' } },
   // Einnahmen der Selbständigkeit
-  { re: /eleven ?labs inc|apple inc|developer proceeds|google payment|corsair|elgato marketplace/, c: { kind: 'income', category: 'Umsatz Klickwerk', personName: 'Klickwerk' } },
+  { re: /eleven ?labs inc/, c: { kind: 'income', category: 'Umsatz ElevenLabs', personName: 'Klickwerk', project: 'ElevenLabs Voices' } },
+  { re: /apple inc|developer proceeds/, c: { kind: 'income', category: 'Umsatz HypeRate (Apple)', personName: 'Klickwerk', project: 'HypeRate' } },
+  { re: /google payment/, c: { kind: 'income', category: 'Umsatz HypeRate (Google Play)', personName: 'Klickwerk', project: 'HypeRate' } },
+  { re: /corsair|elgato marketplace/, c: { kind: 'income', category: 'Umsatz HypeRate (Elgato Marketplace)', personName: 'Klickwerk', project: 'HypeRate' } },
+  { re: /wartbichler/, c: { kind: 'income', category: 'Umsatz Wartbichler', personName: 'Klickwerk', project: 'Kundenprojekte' } },
   { re: /cashback/, c: { kind: 'income', category: 'Cashback' } },
   // Budgets
   { re: /nah.?frisch|hofer|\bspar\b|interspar|eurospar|billa|lidl|penny|metro \d|adeg|bipa|dm-fil|\bdm drogerie|hofgenuss|asia trading|unimarkt|mpreis/, c: { kind: 'budget', budgetName: 'lebensmittel', category: 'Lebensmittel & Drogerie', ring: 'muss' } },
@@ -183,15 +189,18 @@ export function classify(tx: BankTx, ctx: { rules: LearnedRule[]; planned: Trans
   if (learned) {
     return {
       kind: learned.kind_of, budgetId: learned.budget_id || undefined, category: learned.category || undefined,
-      ring: learned.ring ?? null, by: 'gelernt', personName: undefined,
+      ring: learned.ring ?? null, by: 'gelernt', personName: undefined, project: learned.project || undefined,
     };
   }
   const rec = matchRecurring(tx, ctx.planned);
-  if (rec) return { kind: 'plan', transactionId: rec.id, category: rec.category, ring: rec.ring ?? null, by: 'regel' };
+  if (rec) return { kind: 'plan', transactionId: rec.id, category: rec.category, ring: rec.ring ?? null, project: rec.project || undefined, by: 'regel' };
   for (const b of BUILTIN) {
     if (!b.re.test(text)) continue;
     // Einnahmen nie als Ausgabe-Regel werten und umgekehrt (außer Umbuchungen)
     if (b.c.kind === 'income' && tx.amount < 0) continue;
+    // ElevenLabs: Stimme aus dem Verwendungszweck ("ELEVENLABS 3 LAUREN" → Voice Lauren)
+    const voice = b.c.project === 'ElevenLabs Voices' ? /elevenlabs\s+\d+\s+([a-zäöüß]+)/i.exec(tx.remittance || '')?.[1] : undefined;
+    if (voice) return { ...b.c, category: `Voice ${voice[0].toUpperCase()}${voice.slice(1).toLowerCase()}`, by: 'regel' };
     // Gutschrift bei einer Ausgabe-Regel (z. B. Rückerstattung) mindert dasselbe Budget
     return { ...b.c, by: 'regel' };
   }

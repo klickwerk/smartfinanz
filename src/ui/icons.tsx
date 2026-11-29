@@ -18,6 +18,7 @@ export const IconChevronRight = (p: P) => <S strokeWidth={2.4} size={16} {...p}>
 export const IconChevronLeft = (p: P) => <S strokeWidth={2.4} size={18} {...p}><path d="m15 6-6 6 6 6" /></S>;
 export const IconUndo = (p: P) => <S strokeWidth={2.2} {...p}><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></S>;
 export const IconTrash = (p: P) => <S {...p}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></S>;
+export const IconBriefcase = (p: P) => <S {...p}><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" /></S>;
 export const IconPots = (p: P) => <S {...p}><rect x="3.5" y="9" width="7" height="11" rx="2" /><rect x="13.5" y="5" width="7" height="15" rx="2" /></S>;
 export const IconPot = (p: P) => <S strokeWidth={2} {...p}><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></S>;
 export const IconLogout = (p: P) => <S {...p}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" /></S>;

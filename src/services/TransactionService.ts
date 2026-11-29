@@ -61,6 +61,7 @@ export class TransactionService {
         kind: row.kind || 'fix',
         flexibleUntil: row.flexible_until ?? null,
         personId: row.person_id ?? null,
+        project: row.project ?? null,
         createdBy: row.created_by,
         familyId: row.family_id
       }));
@@ -97,6 +98,7 @@ export class TransactionService {
         kind: newTransaction.kind || 'fix',
         flexible_until: newTransaction.flexibleUntil || null,
         person_id: newTransaction.personId || null,
+        project: newTransaction.project || null,
         created_by: userId,
         family_id: newTransaction.familyId || null
       };
@@ -133,6 +135,7 @@ export class TransactionService {
         kind: data.kind || 'fix',
         flexibleUntil: data.flexible_until ?? null,
         personId: data.person_id ?? null,
+        project: data.project ?? null,
         createdBy: data.created_by,
         familyId: data.family_id
       };
@@ -166,7 +169,8 @@ export class TransactionService {
         ring: updatedTransaction.type === 'income' ? null : (updatedTransaction.ring || 'muss'),
         kind: updatedTransaction.kind || 'fix',
         flexible_until: updatedTransaction.flexibleUntil || null,
-        person_id: updatedTransaction.personId || null
+        person_id: updatedTransaction.personId || null,
+        project: updatedTransaction.project || null
       };
 
       const { error } = await supabase

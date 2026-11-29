@@ -92,7 +92,8 @@ describe('classify', () => {
     expect(matchRecurring(tx('STARLINK INTERNET', -80), planned)).toBeNull();
   });
   it('ElevenLabs-Auszahlungen sind Klickwerk-Umsatz', () => {
-    expect(classify(tx('Eleven Labs Inc.', 420, 'ELEVENLABS 3 LAUREN'), ctx)).toMatchObject({ kind: 'income', category: 'Umsatz Klickwerk' });
+    expect(classify(tx('Eleven Labs Inc.', 420, 'ELEVENLABS 3 LAUREN'), ctx)).toMatchObject({ kind: 'income', category: 'Voice Lauren', project: 'ElevenLabs Voices' });
+    expect(classify(tx('Apple Inc', 129, 'PURP:DEVELOPER PROCEEDS'), ctx)).toMatchObject({ project: 'HypeRate' });
   });
   it('gelernte Regeln haben Vorrang', () => {
     const rules = [{ pattern: 'psa oenb', kind_of: 'expense' as const, category: 'Gebühren', ring: 'muss' as const }];

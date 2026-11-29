@@ -9,6 +9,7 @@ export interface Assignment {
   category?: string | null;
   ring?: 'muss' | 'kann' | 'firma' | null;
   person_id?: string | null;
+  project?: string | null;
 }
 
 /**
@@ -18,7 +19,7 @@ export interface Assignment {
 export async function classifyOpen(ctx: { planned: Transaction[]; budgets: Budget[]; people: HouseholdPerson[] }): Promise<number> {
   const [fresh, rules] = await Promise.all([
     supabase.from('bank_transactions').select('id, external_key, booking_date, amount, currency, counterparty, remittance, status').eq('review_state', 'new').limit(1000),
-    supabase.from('bank_rules').select('pattern, kind_of, budget_id, category, ring, person_id').order('created_at', { ascending: false }),
+    supabase.from('bank_rules').select('pattern, kind_of, budget_id, category, ring, person_id, project').order('created_at', { ascending: false }),
   ]);
   if (!fresh.data?.length) return 0;
   const learned = (rules.data || []) as LearnedRule[];
@@ -41,6 +42,7 @@ export async function classifyOpen(ctx: { planned: Transaction[]; budgets: Budge
       ring: c.ring || null,
       person_id: rule?.person_id || planned?.personId || personId(c.personName),
       classified_by: c.by,
+      project: c.project || planned?.project || (c.ring === 'firma' ? 'Klickwerk allgemein' : null),
     };
     const key = JSON.stringify(patch);
     const g = groups.get(key) || { patch, ids: [] };
@@ -66,19 +68,19 @@ export async function assignBankTx(
 ) {
   await supabase.from('bank_transactions').update({
     review_state: 'auto', kind_of: a.kind_of, budget_id: a.budget_id || null, category: a.category || null,
-    ring: a.ring || null, person_id: a.person_id || null, classified_by: opts.by || 'du',
+    ring: a.ring || null, person_id: a.person_id || null, classified_by: opts.by || 'du', project: a.project || null,
   }).eq('id', tx.id);
   const pattern = learnPattern(tx);
   if (opts.learn && pattern.length >= 3 && a.kind_of !== 'plan') {
     await supabase.from('bank_rules').insert({
       pattern, kind_of: a.kind_of, budget_id: a.budget_id || null, category: a.category || null,
-      ring: a.ring || null, person_id: a.person_id || null, family_id: opts.familyId,
+      ring: a.ring || null, person_id: a.person_id || null, project: a.project || null, family_id: opts.familyId,
     });
     // Bisherige automatisch eingeordnete Umsätze desselben Empfängers ebenfalls umhängen
     if (tx.counterparty) {
       await supabase.from('bank_transactions').update({
         kind_of: a.kind_of, budget_id: a.budget_id || null, category: a.category || null,
-        ring: a.ring || null, person_id: a.person_id || null, classified_by: 'gelernt',
+        ring: a.ring || null, person_id: a.person_id || null, project: a.project || null, classified_by: 'gelernt',
       }).ilike('counterparty', `%${pattern.replace(/[%_]/g, '')}%`).in('classified_by', ['regel', 'gelernt']).neq('kind_of', 'plan');
     }
   }
