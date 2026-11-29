@@ -30,6 +30,7 @@ const ErfassenForm = ({ editing, onClose }: { editing: Transaction | null; onClo
   const [canWait, setCanWait] = useState(!!source?.flexibleUntil);
   const [waitUntil, setWaitUntil] = useState(source?.flexibleUntil || '');
   const [person, setPerson] = useState<string>(source?.familyId ? 'household' : source?.assignedTo || user?.id || '');
+  const [personId, setPersonId] = useState<string>(source?.personId || '');
   const [saving, setSaving] = useState(false);
 
   const categories = useMemo(
@@ -61,6 +62,7 @@ const ErfassenForm = ({ editing, onClose }: { editing: Transaction | null; onClo
       assignedTo: household ? user?.id : person || user?.id,
       familyId: household ? f.family.householdFamily?.id || null : null,
       createdBy: source?.createdBy || user?.id,
+      personId: personId || null,
     };
     if (source) await f.tx.handleUpdateTransaction(source.id, payload);
     else await f.tx.handleAddTransaction(payload);
@@ -122,13 +124,21 @@ const ErfassenForm = ({ editing, onClose }: { editing: Transaction | null; onClo
           <>
             <Divider />
             <label className="flex items-center gap-3 px-4 py-2 text-[15px]">
-              <span className="flex-1">Für wen</span>
+              <span className="flex-1">Sichtbar für</span>
               <select value={person} onChange={(e) => setPerson(e.target.value)} className="bg-transparent border-0 outline-none text-right text-firma-light font-semibold min-h-[40px]">
                 {people.map((m) => <option key={m.id} value={m.id === f.family.householdFamily?.id ? 'household' : m.id} className="bg-black">{m.name}</option>)}
               </select>
             </label>
           </>
         )}
+        <Divider />
+        <label className="flex items-center gap-3 px-4 py-2 text-[15px]">
+          <span className="flex-1">Für wen / Bereich</span>
+          <select value={personId} onChange={(e) => setPersonId(e.target.value)} className="bg-transparent border-0 outline-none text-right text-firma-light font-semibold min-h-[40px]">
+            <option value="" className="bg-black">Haushalt allgemein</option>
+            {f.people.people.map((p) => <option key={p.id} value={p.id} className="bg-black">{p.name}</option>)}
+          </select>
+        </label>
         <Divider />
         <div className="flex items-center gap-3 px-4 py-2 text-[15px] min-h-[52px]">
           <span className="flex-1">Betrag</span>

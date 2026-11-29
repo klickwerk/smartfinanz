@@ -33,6 +33,7 @@ export const rowToTransaction = (row: Row): Transaction => ({
   ring: row.ring ?? null,
   kind: row.kind || 'fix',
   flexibleUntil: row.flexible_until ?? null,
+  personId: row.person_id ?? null,
 });
 
 export const rowToBudget = (row: Row): Budget => ({
@@ -52,6 +53,7 @@ export const rowToBudget = (row: Row): Budget => ({
   isActive: row.is_active !== false,
   ring: row.ring || 'muss',
   kind: row.kind || 'schwankt',
+  personId: row.person_id ?? null,
 });
 
 /** Ein Budget plant monatlich einen Betrag – als Buchung dargestellt. */
@@ -71,6 +73,7 @@ export const budgetToTransaction = (budget: Budget): Transaction => ({
   budgetId: budget.id,
   ring: budget.ring || 'muss',
   kind: budget.kind || 'schwankt',
+  personId: budget.personId ?? null,
   tags: ['Budget'],
   description: budget.description ? `Budget-Zuteilung: ${budget.description}` : `Monatliche Budget-Zuteilung für ${budget.name}`,
 });

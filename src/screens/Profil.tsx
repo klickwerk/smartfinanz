@@ -7,6 +7,7 @@ import { Card, Divider, FieldLabel, Row, Sheet } from '../ui/Glass';
 import { IconLogout } from '../ui/icons';
 import { ConnectClaude } from './ConnectClaude';
 import { BankSection } from './BankSection';
+import { PeopleSection } from './PeopleSection';
 import { euro, initials, parseEuro } from '../ui/format';
 import { FamilyManagementModal } from '../components/settings/FamilyManagementModal';
 import { CreateFamilyModal } from '../components/settings/CreateFamilyModal';
@@ -66,6 +67,10 @@ export const Profil = () => {
             <span className="flex-1 text-[15px] text-link font-semibold">{f.family.householdFamily ? 'Mitglieder verwalten' : 'Haushalt anlegen'}</span>
           </Row>
         </Card>
+      </Section>
+
+      <Section title="Personen & Bereiche">
+        <PeopleSection />
       </Section>
 
       <Section title="Konten & Töpfe">

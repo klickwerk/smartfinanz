@@ -53,7 +53,7 @@ describe('MCP server', () => {
     expect(init.result.serverInfo.name).toBe('smartfinanz');
     const list = await (await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, 'good')).json();
     expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(
-      ['ueberblick', 'monatsplan', 'ringe', 'ziele', 'szenario', 'buchung_anlegen', 'erledigt_markieren', 'kontostand_setzen'],
+      ['ueberblick', 'monatsplan', 'ringe', 'ziele', 'szenario', 'buchung_anlegen', 'erledigt_markieren', 'kontostand_setzen', 'zu_klaeren', 'zu_klaeren_anlegen', 'zu_klaeren_erledigt'],
     );
     expect((await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' }, 'good')).status).toBe(202);
   });

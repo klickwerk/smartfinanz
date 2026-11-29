@@ -47,7 +47,8 @@ export class BudgetService {
         description: row.description,
         isActive: row.is_active !== false, // Default to true if null
         ring: row.ring || 'muss',
-        kind: row.kind || 'schwankt'
+        kind: row.kind || 'schwankt',
+        personId: row.person_id ?? null
       }));
 
       this.budgets = budgets;
@@ -76,7 +77,8 @@ export class BudgetService {
         description: newBudget.description?.trim() || null,
         is_active: newBudget.isActive !== false, // Default to true
         ring: newBudget.ring || 'muss',
-        kind: newBudget.kind || 'schwankt'
+        kind: newBudget.kind || 'schwankt',
+        person_id: newBudget.personId || null
       };
 
       const { data, error } = await supabase
@@ -106,7 +108,8 @@ export class BudgetService {
         description: data.description,
         isActive: data.is_active !== false,
         ring: data.ring || 'muss',
-        kind: data.kind || 'schwankt'
+        kind: data.kind || 'schwankt',
+        personId: data.person_id ?? null
       };
 
       this.budgets = [budget, ...this.budgets];
@@ -133,7 +136,8 @@ export class BudgetService {
         description: updatedBudget.description?.trim() || null,
         is_active: updatedBudget.isActive,
         ring: updatedBudget.ring || 'muss',
-        kind: updatedBudget.kind || 'schwankt'
+        kind: updatedBudget.kind || 'schwankt',
+        person_id: updatedBudget.personId || null
       };
 
       const { error } = await supabase

@@ -44,11 +44,12 @@ const FabButton = ({ onClick, size = 62 }: { onClick: () => void; size?: number 
 );
 
 export const MemberChips = () => {
-  const { family, person, setPerson } = useFinance();
-  if (family.availableMembers.length <= 1) return null;
+  const { family, person, setPerson, people } = useFinance();
+  const chips = [...family.availableMembers, ...people.people.map((p) => ({ id: p.id, name: p.name }))];
+  if (chips.length <= 1) return null;
   return (
     <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1" role="radiogroup" aria-label="Ansicht für">
-      {family.availableMembers.map((m) => {
+      {chips.map((m) => {
         const on = m.id === person;
         return (
           <button key={m.id} type="button" role="radio" aria-checked={on} onClick={() => setPerson(m.id)}

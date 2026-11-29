@@ -7,7 +7,7 @@ import { RingStack } from '../ui/RingStack';
 import { euro, monthLong, parseEuro } from '../ui/format';
 import type { Budget, CostKind, Ring } from '../types';
 
-const emptyBudget = { name: '', ring: 'muss' as Ring, kind: 'schwankt' as CostKind, amount: '', spent: '' };
+const emptyBudget = { name: '', ring: 'muss' as Ring, kind: 'schwankt' as CostKind, amount: '', spent: '', personId: '' };
 
 /** Budget anlegen oder ändern: monatlicher Topf in einem Ring, z. B. "Essen & Haushalt". */
 const BudgetSheet = ({ budget, onClose }: { budget: Budget | 'new' | null; onClose: () => void }) => {
@@ -15,7 +15,7 @@ const BudgetSheet = ({ budget, onClose }: { budget: Budget | 'new' | null; onClo
   const editing = budget && budget !== 'new' ? budget : null;
   const [form, setForm] = useState(() =>
     editing
-      ? { name: editing.name, ring: editing.ring || 'muss', kind: editing.kind || 'schwankt', amount: String(editing.budgetedAmount), spent: String(editing.spentAmount || 0) }
+      ? { name: editing.name, ring: editing.ring || 'muss', kind: editing.kind || 'schwankt', amount: String(editing.budgetedAmount), spent: String(editing.spentAmount || 0), personId: editing.personId || '' }
       : emptyBudget,
   );
   const amount = parseEuro(form.amount);
@@ -37,6 +37,7 @@ const BudgetSheet = ({ budget, onClose }: { budget: Budget | 'new' | null; onClo
       ring: form.ring,
       kind: form.kind,
       familyId: editing?.familyId ?? f.family.userFamilyId,
+      personId: form.personId || null,
     };
     if (editing) await f.handleEditBudget(editing.id, payload);
     else await f.handleAddBudget(payload);
@@ -54,6 +55,13 @@ const BudgetSheet = ({ budget, onClose }: { budget: Budget | 'new' | null; onClo
       <div><FieldLabel>Betrag</FieldLabel>
         <Segmented label="Art" value={form.kind} onChange={(kind) => setForm({ ...form, kind })}
           options={[{ value: 'fix', label: 'fix' }, { value: 'schwankt', label: 'schwankt' }]} /></div>
+      {f.people.people.length > 0 && (
+        <label><FieldLabel>Für wen / Bereich</FieldLabel>
+          <select className="field" value={form.personId} onChange={(e) => setForm({ ...form, personId: e.target.value })}>
+            <option value="">Haushalt allgemein</option>
+            {f.people.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select></label>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <label><FieldLabel>Pro Monat</FieldLabel>
           <input className="field num" inputMode="decimal" value={form.amount} placeholder="600" onChange={(e) => setForm({ ...form, amount: e.target.value })} /></label>

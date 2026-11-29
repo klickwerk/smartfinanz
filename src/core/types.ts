@@ -22,6 +22,7 @@ export interface Transaction {
   ring?: Ring | null; // Muss / Kann / Firma (nur Ausgaben)
   kind?: CostKind; // fix oder schwankt
   flexibleUntil?: string | null; // "Kann warten" bis zu diesem Datum
+  personId?: string | null; // Person oder Bereich (Finn, Alex, Klickwerk …)
 }
 
 export type Ring = 'muss' | 'kann' | 'firma';
@@ -44,4 +45,5 @@ export interface Budget {
   isActive: boolean;
   ring?: Ring;
   kind?: CostKind;
+  personId?: string | null;
 }

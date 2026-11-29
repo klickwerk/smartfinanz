@@ -60,6 +60,7 @@ export class TransactionService {
         ring: row.ring ?? null,
         kind: row.kind || 'fix',
         flexibleUntil: row.flexible_until ?? null,
+        personId: row.person_id ?? null,
         createdBy: row.created_by,
         familyId: row.family_id
       }));
@@ -95,6 +96,7 @@ export class TransactionService {
         ring: newTransaction.type === 'income' ? null : (newTransaction.ring || 'muss'),
         kind: newTransaction.kind || 'fix',
         flexible_until: newTransaction.flexibleUntil || null,
+        person_id: newTransaction.personId || null,
         created_by: userId,
         family_id: newTransaction.familyId || null
       };
@@ -130,6 +132,7 @@ export class TransactionService {
         ring: data.ring ?? null,
         kind: data.kind || 'fix',
         flexibleUntil: data.flexible_until ?? null,
+        personId: data.person_id ?? null,
         createdBy: data.created_by,
         familyId: data.family_id
       };
@@ -162,7 +165,8 @@ export class TransactionService {
         budget_id: updatedTransaction.budgetId,
         ring: updatedTransaction.type === 'income' ? null : (updatedTransaction.ring || 'muss'),
         kind: updatedTransaction.kind || 'fix',
-        flexible_until: updatedTransaction.flexibleUntil || null
+        flexible_until: updatedTransaction.flexibleUntil || null,
+        person_id: updatedTransaction.personId || null
       };
 
       const { error } = await supabase
@@ -320,6 +324,7 @@ export class TransactionService {
       budgetId: budget.id,
       ring: budget.ring || 'muss',
       kind: budget.kind || 'schwankt',
+      personId: budget.personId ?? null,
       tags: ['Budget'],
       description: budget.description ? `Budget-Zuteilung: ${budget.description}` : `Monatliche Budget-Zuteilung für ${budget.name}`
     };

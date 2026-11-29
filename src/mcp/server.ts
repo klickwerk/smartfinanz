@@ -315,6 +315,52 @@ const tools: Tool[] = [
       return { text: `${names[kind]}: ${euro(args.betrag)} gespeichert.` };
     },
   },
+  {
+    name: 'zu_klaeren',
+    title: 'Zu klären',
+    description: 'Offene Geldfragen des Haushalts auflisten (Liste „Zu klären“ auf Heute), mit ids zum Abhaken.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: readOnly,
+    run: async (_args, { db }) => {
+      const { data, error } = await db.from('finance_todos').select('id, title, note, due_date, source').eq('status', 'open').order('due_date', { ascending: true, nullsFirst: false });
+      if (error) return { text: `Fehler: ${error.message}`, isError: true };
+      const rows = data || [];
+      return {
+        text: rows.length ? rows.map((t) => `  [${t.id}] ${t.title}${t.due_date ? ` (bis ${t.due_date})` : ''}${t.note ? ` – ${t.note}` : ''}`).join('\n') : 'Nichts offen.',
+        data: { todos: rows },
+      };
+    },
+  },
+  {
+    name: 'zu_klaeren_anlegen',
+    title: 'Zu klären: Punkt anlegen',
+    description: 'Einen offenen Punkt auf die Liste „Zu klären“ setzen, z. B. „Vignette-Preis 2027 prüfen“. Optional mit Notiz und Datum.',
+    inputSchema: { type: 'object', properties: { titel: { type: 'string' }, notiz: { type: 'string' }, bis: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['titel'], additionalProperties: false },
+    annotations: write,
+    run: async (args, { db, userId }) => {
+      const title = String(args.titel || '').trim();
+      if (!title) return { text: 'titel ist nötig.', isError: true };
+      const s = await load(db, userId);
+      const { error } = await db.from('finance_todos').insert({
+        title, note: typeof args.notiz === 'string' ? args.notiz : null, due_date: isDay(args.bis) ? args.bis : null, source: 'claude', family_id: s.familyId,
+      });
+      if (error) return { text: `Fehler: ${error.message}`, isError: true };
+      return { text: `„${title}“ steht auf „Zu klären“.` };
+    },
+  },
+  {
+    name: 'zu_klaeren_erledigt',
+    title: 'Zu klären: abhaken',
+    description: 'Einen Punkt von „Zu klären“ als geklärt abhaken (id aus zu_klaeren).',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false },
+    annotations: { ...write, idempotentHint: true },
+    run: async (args, { db }) => {
+      const { data, error } = await db.from('finance_todos').update({ status: 'done', done_at: new Date().toISOString() }).eq('id', String(args.id)).select('title');
+      if (error) return { text: `Fehler: ${error.message}`, isError: true };
+      if (!data?.length) return { text: 'Punkt nicht gefunden.', isError: true };
+      return { text: `„${data[0].title}“ ist geklärt.` };
+    },
+  },
 ];
 
 const INSTRUCTIONS =
