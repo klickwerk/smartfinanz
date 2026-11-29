@@ -74,5 +74,12 @@ export async function assignBankTx(
       pattern, kind_of: a.kind_of, budget_id: a.budget_id || null, category: a.category || null,
       ring: a.ring || null, person_id: a.person_id || null, family_id: opts.familyId,
     });
+    // Bisherige automatisch eingeordnete Umsätze desselben Empfängers ebenfalls umhängen
+    if (tx.counterparty) {
+      await supabase.from('bank_transactions').update({
+        kind_of: a.kind_of, budget_id: a.budget_id || null, category: a.category || null,
+        ring: a.ring || null, person_id: a.person_id || null, classified_by: 'gelernt',
+      }).ilike('counterparty', `%${pattern.replace(/[%_]/g, '')}%`).in('classified_by', ['regel', 'gelernt']).neq('kind_of', 'plan');
+    }
   }
 }

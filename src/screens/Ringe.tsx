@@ -5,6 +5,7 @@ import { monthKey, ringSummary } from '../core/forecast';
 import { Card, Dot, FieldLabel, RING_COLOR, RING_LABEL, ScreenTitle, Segmented, Sheet, Row } from '../ui/Glass';
 import { RingStack } from '../ui/RingStack';
 import { BudgetOverview } from './BudgetOverview';
+import { BudgetDetail } from './BudgetDetail';
 import { euro, monthLong, parseEuro } from '../ui/format';
 import type { Budget, CostKind, Ring } from '../types';
 
@@ -82,6 +83,7 @@ export const Ringe = () => {
   const today = new Date();
   const rings = ringSummary(f.forecastInput, monthKey(today));
   const [sheet, setSheet] = useState<Budget | 'new' | null>(null);
+  const [detail, setDetail] = useState<Budget | null>(null);
 
   return (
     <div className="flex flex-col gap-3">
@@ -91,10 +93,19 @@ export const Ringe = () => {
         <Card className="p-5 flex flex-col items-center gap-3 desk:sticky desk:top-8">
           <RingStack size={200} stroke={18} label="Ringe diesen Monat" values={rings.map((r) => ({ ring: r.ring, progress: r.progress }))}
             center={<><div className="text-[26px] font-extrabold num">{Math.round((rings.reduce((s, r) => s + r.paid, 0) / Math.max(1, rings.reduce((s, r) => s + r.planned, 0))) * 100)} %</div><div className="text-xs text-ink-muted">bezahlt</div></>} />
-          <div className="text-[13px] text-ink-muted text-center">Innen Muss · Mitte Kann · außen Firma<br />Voll = für diesen Monat alles bezahlt.</div>
+          <div className="w-full flex flex-col gap-1.5">
+            {rings.map((r) => (
+              <div key={r.ring} className="flex items-center gap-2 text-[14px]">
+                <Dot color={RING_COLOR[r.ring]} size={9} />
+                <span className="font-semibold flex-1">{RING_LABEL[r.ring]}</span>
+                <span className="num text-ink-muted">{euro(r.paid)} von {euro(r.planned)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="text-[13px] text-ink-muted text-center leading-relaxed">Jeder Ring zeigt, wie viel vom geplanten Monat schon bezahlt ist. Innen Muss (zahlt ihr immer), Mitte Kann (verschiebbar), außen Firma. Ein voller Ring heißt: Für diesen Monat ist alles erledigt.</div>
         </Card>
         <div className="flex flex-col gap-3">
-          <BudgetOverview onOpen={(b) => setSheet(b)} />
+          <BudgetOverview onOpen={setDetail} />
           {rings.map((r) => {
             const budgets = f.budgets.filter((b) => (b.ring || 'muss') === r.ring);
             return (
@@ -122,6 +133,7 @@ export const Ringe = () => {
         </div>
       </div>
       {sheet && <BudgetSheet budget={sheet} onClose={() => setSheet(null)} />}
+      <BudgetDetail budget={detail} onClose={() => setDetail(null)} onEdit={(b) => { setDetail(null); setSheet(b); }} />
     </div>
   );
 };

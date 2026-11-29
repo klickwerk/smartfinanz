@@ -12,6 +12,8 @@ import { BankInbox } from './BankInbox';
 import { ZuKlaeren } from './ZuKlaeren';
 import { SpielraumCard } from './SpielraumCard';
 import { BudgetOverview } from './BudgetOverview';
+import { BudgetDetail } from './BudgetDetail';
+import type { Budget } from '../types';
 
 export const ItemRow = ({ item, onOpen, onToggle }: {
   item: ForecastItem; onOpen: (t: Transaction) => void; onToggle: (t: Transaction) => void;
@@ -79,6 +81,7 @@ export const Heute = ({ onEdit, goRinge, goProfil }: {
   const free = freeUntilPayday(f.forecastInput);
   const next = upcoming(f.forecastInput, 6);
   const [balanceOpen, setBalanceOpen] = useState(false);
+  const [budgetDetail, setBudgetDetail] = useState<Budget | null>(null);
   const [balance, setBalance] = useState('');
   const name = (user?.user_metadata?.full_name as string) || user?.email || '';
 
@@ -146,7 +149,8 @@ export const Heute = ({ onEdit, goRinge, goProfil }: {
 
       <SpielraumCard />
 
-      <BudgetOverview compact />
+      <BudgetOverview compact onOpen={setBudgetDetail} />
+      <BudgetDetail budget={budgetDetail} onClose={() => setBudgetDetail(null)} />
 
       <ZuKlaeren />
 

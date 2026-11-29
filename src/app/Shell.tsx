@@ -1,19 +1,20 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Backdrop, FARBWELTEN, Farbwelt, useFarbwelt } from '../ui/Farbwelt';
-import { IconCalendar, IconGoal, IconHome, IconPlus, IconRings } from '../ui/icons';
+import { IconCalendar, IconGoal, IconHome, IconPlus, IconPots, IconRings } from '../ui/icons';
 import { initials } from '../ui/format';
 import { useFinance } from './FinanceContext';
 
-export type Route = 'heute' | 'ringe' | 'planung' | 'ziele' | 'profil';
+export type Route = 'heute' | 'toepfe' | 'ringe' | 'planung' | 'ziele' | 'profil';
 
 const NAV: { id: Exclude<Route, 'profil'>; label: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
   { id: 'heute', label: 'Heute', Icon: IconHome },
+  { id: 'toepfe', label: 'Töpfe', Icon: IconPots },
   { id: 'ringe', label: 'Ringe', Icon: IconRings },
   { id: 'planung', label: 'Planung', Icon: IconCalendar },
   { id: 'ziele', label: 'Ziele', Icon: IconGoal },
 ];
 
-const ROUTES: Route[] = ['heute', 'ringe', 'planung', 'ziele', 'profil'];
+const ROUTES: Route[] = ['heute', 'toepfe', 'ringe', 'planung', 'ziele', 'profil'];
 
 /** Einfaches Hash-Routing (#/ringe), damit Zurück-Button und Links funktionieren. */
 export const useRoute = (fallback: Route) => {

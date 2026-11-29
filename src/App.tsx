@@ -10,6 +10,7 @@ import { Ringe } from './screens/Ringe';
 import { Planung } from './screens/Planung';
 import { Ziele } from './screens/Ziele';
 import { Profil } from './screens/Profil';
+import { Toepfe } from './screens/Toepfe';
 import { Erfassen } from './screens/Erfassen';
 import { Consent } from './screens/Consent';
 import { BankCallback } from './screens/BankCallback';
@@ -25,6 +26,7 @@ const SignedInApp = () => {
     <FinanceProvider>
       <Shell route={route} go={go} onNew={openNew}>
         {route === 'heute' && <Heute onEdit={openEdit} goRinge={() => go('ringe')} goProfil={() => go('profil')} />}
+        {route === 'toepfe' && <Toepfe onEdit={openEdit} />}
         {route === 'ringe' && <Ringe />}
         {route === 'planung' && <Planung onEdit={openEdit} />}
         {route === 'ziele' && <Ziele />}
