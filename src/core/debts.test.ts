@@ -29,3 +29,20 @@ describe('payoff', () => {
     expect(payoff(1000, 20, 30).months).toBeNull();
   });
 });
+
+import { extraPayment } from './debts.ts';
+describe('extraPayment', () => {
+  it('100 € extra bei einem festen Vergleich verkürzt die Laufzeit', () => {
+    const d = plan({ monthlyRate: 36.04, finalRate: 35.99 });
+    const e = extraPayment(d, new Date(2026, 11, 5), 100);
+    expect(e.monthsBefore).toBe(14);
+    expect(e.monthsAfter).toBe(12);
+    expect(e.remainingAfter).toBeCloseTo(504.51 - 100);
+  });
+  it('100 € extra beim Ratenkonto spart Zinsen', () => {
+    const d: Debt = { id: 'u', name: 'Universal', creditor: null, reference: null, monthlyRate: 51, firstDate: null, endDate: null, finalRate: null, balance: 1158.51, monthlyCost: 32.94 };
+    const e = extraPayment(d, new Date(2026, 11, 5), 100);
+    expect(e.monthsAfter!).toBeLessThan(e.monthsBefore!);
+    expect(e.saved).toBeGreaterThan(100);
+  });
+});

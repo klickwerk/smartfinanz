@@ -7,6 +7,7 @@ import { Card, FieldLabel, PrimaryButton, ScreenTitle, Segmented, Sheet } from '
 import { IconChevronRight, IconTrash } from '../ui/icons';
 import { dayNum, euro, monthShort, parseEuro } from '../ui/format';
 import { AssignSheet, type AssignTarget } from './AssignSheet';
+import { TaxCard } from './TaxCard';
 
 type Period = 'monat' | '3m' | 'alle';
 type Withdrawal = { id: string; date: string; amount: number; note: string | null };
@@ -88,7 +89,7 @@ export const Firma = () => {
   useEffect(() => { load(); }, [load]);
 
   // Steuer-Rücklage pro Monat aus dem Plan ("Rücklage Einkommensteuer")
-  const taxPerMonth = f.tx.transactions.filter((t) => !t.generatedFrom && /rücklage einkommensteuer/i.test(t.title))
+  const taxPerMonth = f.tx.transactions.filter((t) => !t.generatedFrom && /rücklage (einkommensteuer|steuer)/i.test(t.title))
     .reduce((s, t) => s + Math.abs(t.amount) / (DIV[t.recurrence || 'monthly'] || 1), 0);
   const o = useMemo(() => companyOverview(rows, withdrawals, { taxReservePerMonth: taxPerMonth, months }), [rows, withdrawals, taxPerMonth, months]);
   const reserveBalance = f.accounts.balanceOf('steuer');
@@ -119,7 +120,7 @@ export const Firma = () => {
   const plan = useMemo(() => {
     const m = new Map<string, { income: number; expense: number }>();
     for (const t of f.tx.transactions) {
-      if (t.generatedFrom || !t.project || !t.recurrence || t.recurrence === 'none' || /rücklage einkommensteuer/i.test(t.title)) continue;
+      if (t.generatedFrom || !t.project || !t.recurrence || t.recurrence === 'none' || /rücklage (einkommensteuer|steuer)/i.test(t.title)) continue;
       const g = m.get(t.project) || { income: 0, expense: 0 };
       const v = Math.abs(t.amount) / (DIV[t.recurrence] || 1);
       if (t.type === 'income') g.income += v; else g.expense += v;
@@ -192,6 +193,8 @@ export const Firma = () => {
           <div className="px-4 py-2.5 border-t border-white/[.08] text-[13px] text-ink-muted">Monatliche Kosten, die seit über 35 Tagen nicht abgebucht wurden. Vielleicht ist eine Zahlung gescheitert oder etwas wurde gekündigt.</div>
         </Card>
       )}
+
+      <TaxCard />
 
       <h2 className="eyebrow text-ink-muted mx-1 text-xs">Projekte · echte Umsätze aus der Bank</h2>
       <div className="grid gap-3 desk:grid-cols-2 desk:items-start">

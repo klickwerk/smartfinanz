@@ -66,3 +66,36 @@ export function payoff(balance: number, payment: number, monthlyCost: number): {
   }
   return { months: n, total: Math.round(total * 100) / 100, costs: Math.round((total - balance) * 100) / 100 };
 }
+
+export interface ExtraEffect {
+  monthsBefore: number | null;
+  monthsAfter: number | null;
+  endBefore: string | null;
+  endAfter: string | null;
+  saved: number; // gesparte Kosten (bei Ratenkonten) bzw. 0 bei festen Vergleichen
+  remainingAfter: number;
+}
+
+/**
+ * "Was bringt eine Extrazahlung?" – einmalig extra (diesen Monat) und/oder dauerhaft mehr pro Monat.
+ * Feste Pläne: die Restschuld sinkt, die Rate bleibt, das Ende rückt vor (Sondertilgung vorher mit dem Gläubiger klären).
+ * Ratenkonten: Kosten sinken mit dem Saldo.
+ */
+export function extraPayment(d: Debt, today: Date, extraOnce: number, extraMonthly = 0): ExtraEffect {
+  const at = (m: number | null) => (m === null ? null : iso(new Date(today.getFullYear(), today.getMonth() + m, 1)));
+  if (d.firstDate && d.endDate) {
+    const s = debtStatus(d, today);
+    const rate = d.monthlyRate + extraMonthly;
+    const before = s.remaining;
+    const rest = Math.max(0, s.remainingAmount - extraOnce);
+    const after = rate > 0 ? Math.ceil(rest / rate - 1e-9) : null;
+    return { monthsBefore: before, monthsAfter: after, endBefore: at(before - 1), endAfter: after === null ? null : at(Math.max(0, after - 1)), saved: 0, remainingAfter: Math.round(rest * 100) / 100 };
+  }
+  const bal = d.balance ?? 0;
+  const cost = d.monthlyCost ?? 0;
+  const before = payoff(bal, d.monthlyRate, cost);
+  const newBal = Math.max(0, bal - extraOnce);
+  const after = payoff(newBal, d.monthlyRate + extraMonthly, bal > 0 ? cost * (newBal / bal) : 0);
+  const saved = before.costs !== null && after.costs !== null ? Math.round((before.costs - after.costs) * 100) / 100 : 0;
+  return { monthsBefore: before.months, monthsAfter: after.months, endBefore: at(before.months), endAfter: at(after.months), saved, remainingAfter: newBal };
+}

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { debtStatus, payoff, type Debt } from '../core/debts';
+import { debtStatus, extraPayment, payoff, type Debt } from '../core/debts';
 import { Card } from '../ui/Glass';
 import { IconChevronRight } from '../ui/icons';
-import { euro } from '../ui/format';
+import { euro, parseEuro } from '../ui/format';
 
 const monthYear = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 7)}-01T00:00:00`).toLocaleDateString('de-AT', { month: 'short', year: 'numeric' }) : '–');
 
@@ -11,6 +11,8 @@ const monthYear = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 7)}-01
 export const DebtsCard = () => {
   const [debts, setDebts] = useState<Debt[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [once, setOnce] = useState('100');
+  const [monthlyExtra, setMonthlyExtra] = useState('');
 
   useEffect(() => {
     supabase.from('debts').select('*').order('end_date', { ascending: true, nullsFirst: false }).then(({ data }) => {
@@ -72,6 +74,27 @@ export const DebtsCard = () => {
                   </>
                 ) : null}
                 {(d as any).note && <div className="text-ink-muted">{(d as any).note}</div>}
+                <div className="glass-inset rounded-2xl p-3 mt-1.5 flex flex-col gap-2">
+                  <div className="text-[14px] font-bold text-ink">Was bringt eine Extrazahlung?</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-xs text-ink-muted">Diesen Monat extra
+                      <input className="field num mt-1" inputMode="decimal" value={once} onChange={(e) => setOnce(e.target.value)} aria-label={`${d.name}: einmalig extra`} /></label>
+                    <label className="text-xs text-ink-muted">Jeden Monat mehr
+                      <input className="field num mt-1" inputMode="decimal" value={monthlyExtra} placeholder="0" onChange={(e) => setMonthlyExtra(e.target.value)} aria-label={`${d.name}: monatlich mehr`} /></label>
+                  </div>
+                  {(() => {
+                    const e = extraPayment(d, today, parseEuro(once) || 0, parseEuro(monthlyExtra) || 0);
+                    if (e.monthsAfter === null) return <div className="text-firma-light">Mit dieser Rate wird die Schuld nicht kleiner.</div>;
+                    const saved = (e.monthsBefore ?? 0) - e.monthsAfter;
+                    return (
+                      <div className="text-[14px] leading-relaxed">
+                        Fertig <b>{monthYear(e.endAfter)}</b> statt {monthYear(e.endBefore)}{saved > 0 ? <> · <span className="text-plus font-semibold">{saved} {saved === 1 ? 'Monat' : 'Monate'} früher</span></> : null}.
+                        {e.saved > 0 && <> Du sparst ca. <b className="text-plus">{euro(e.saved)}</b> Zinsen und Zahlschutz.</>}
+                        {!isAccount && <div className="text-xs text-ink-muted mt-1">Bei Vergleichen mit Inkasso die Sondertilgung vorher kurz schriftlich ankündigen, damit sie auf die Restschuld angerechnet wird.</div>}
+                      </div>
+                    );
+                  })()}
+                </div>
               </div>
             )}
           </div>
