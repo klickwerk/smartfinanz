@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useFinance } from '../app/FinanceContext';
 import { monthKey } from '../core/forecast';
-import { nextDue } from '../core/toepfe';
 import { Card, RING_COLOR } from '../ui/Glass';
 import { IconChevronRight } from '../ui/icons';
-import { dayNum, euro, monthShort } from '../ui/format';
-import type { Budget, Transaction } from '../types';
+import { euro } from '../ui/format';
+import type { Budget } from '../types';
 
 const avg3 = (actuals: Map<string, number> | undefined) => {
   const d = new Date();
@@ -14,7 +13,7 @@ const avg3 = (actuals: Map<string, number> | undefined) => {
 };
 
 /** Monat → Budgets: Wie viel dürfen wir noch ausgeben? Flexibel, nach Person gruppiert, dazu schwankende Jahresposten. */
-export const BudgetsTab = ({ onOpen, onEdit, onNew, onShift }: { onOpen: (b: Budget) => void; onEdit: (t: Transaction) => void; onNew: () => void; onShift: () => void }) => {
+export const BudgetsTab = ({ onOpen, onNew, onShift }: { onOpen: (b: Budget) => void; onNew: () => void; onShift: () => void }) => {
   const f = useFinance();
   const today = new Date();
   const daysLeft = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
@@ -40,12 +39,6 @@ export const BudgetsTab = ({ onOpen, onEdit, onNew, onShift }: { onOpen: (b: Bud
       planned: rs.reduce((s, r) => s + r.b.budgetedAmount, 0), spent: rs.reduce((s, r) => s + r.spent, 0),
     })).sort((a, b) => (a.key === '' ? -1 : b.key === '' ? 1 : b.planned - a.planned));
   }, [rows, f.people.people]);
-
-  const yearly = useMemo(() => f.tx.allTransactions
-    .filter((t) => !t.generatedFrom && !t.isBudgetTransaction && t.type === 'expense' && t.kind === 'schwankt' && t.date)
-    .map((t) => ({ t, next: nextDue(t.date!, (t.recurrence || 'none') as 'monthly' | 'quarterly' | 'yearly' | 'none', today) }))
-    .filter((x) => x.next)
-    .sort((a, b) => a.next!.localeCompare(b.next!)), [f.tx.allTransactions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="flex flex-col gap-3">
@@ -89,29 +82,11 @@ export const BudgetsTab = ({ onOpen, onEdit, onNew, onShift }: { onOpen: (b: Bud
         })}
       </div>
 
-      {yearly.length > 0 && (
-        <Card className="overflow-hidden">
-          <div className="px-4 pt-3.5 pb-1">
-            <div className="text-[15px] font-bold">Übers Jahr</div>
-            <div className="text-[13px] text-ink-muted">Schwankende Ausgaben, die nicht jeden Monat kommen, z. B. Geschenke.</div>
-          </div>
-          {yearly.map(({ t, next }) => (
-            <button key={t.id} type="button" onClick={() => onEdit(t)} className="w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-white/[.08] min-h-[48px]">
-              <span className="flex-1 min-w-0">
-                <span className="block text-[15px] font-semibold truncate">{t.title}</span>
-                <span className="block text-xs text-ink-muted">{t.recurrence === 'yearly' ? 'jährlich' : t.recurrence === 'quarterly' ? 'vierteljährlich' : 'einmalig'} · nächstes Mal {dayNum(next!)}. {monthShort(next!)}</span>
-              </span>
-              <span className="text-[15px] font-semibold num">{euro(Math.abs(t.amount))}</span>
-            </button>
-          ))}
-        </Card>
-      )}
-
       <div className="flex gap-2">
         <button type="button" onClick={onNew} className="glass rounded-[18px] min-h-[46px] px-4 font-semibold text-[15px] flex-1">+ Budget</button>
         <button type="button" onClick={onShift} className="glass rounded-[18px] min-h-[46px] px-4 font-semibold text-[15px] flex-1">Umschichten</button>
       </div>
-      <div className="text-[12px] text-ink-muted mx-1">Ein Posten soll hier statt bei den Fixkosten stehen? Antippen und bei „Betrag“ auf „schwankt“ stellen.</div>
+      <div className="text-[12px] text-ink-muted mx-1">Budgets sind frei ausgebbare Töpfe ohne Termin. Alles mit Termin (auch Geschenke oder Holz) steht in Forecast → Kosten.</div>
     </div>
   );
 };

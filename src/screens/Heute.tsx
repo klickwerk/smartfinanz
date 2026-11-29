@@ -1,21 +1,22 @@
 import { useMemo, useState } from 'react';
 import { useFinance } from '../app/FinanceContext';
-import { autonomy, monthKey, ringSummary, toItem, ForecastItem } from '../core/forecast';
+import { monthKey, toItem, ForecastItem } from '../core/forecast';
 import { affordAt, frei } from '../core/spielraum';
-import { useTaxEstimate } from '../hooks/useTaxEstimate';
 import { Card, Divider, Dot, FieldLabel, PrimaryButton, RING_COLOR, RING_LABEL, Sheet } from '../ui/Glass';
-import { RingStack } from '../ui/RingStack';
 import { IconCheck, IconChevronRight, IconSparkle } from '../ui/icons';
 import { dayNum, euro, monthShort, parseEuro, todayLabel } from '../ui/format';
 import type { Transaction } from '../types';
-import { Eingang, useEingang } from './Eingang';
+import type { Route } from '../app/Shell';
+import { Eingang } from './Eingang';
 import { Auffaellig, PruefenCard } from './Hinweise';
+import { Vorwarnungen } from './Forecast';
+import { earlyWarnings, yearOutlook } from '../core/outlook';
 
 export const ItemRow = ({ item, onOpen, onToggle }: {
   item: ForecastItem; onOpen: (t: Transaction) => void; onToggle: (t: Transaction) => void;
 }) => {
   const overdue = !item.done && !!item.date && item.date < new Date().toISOString().slice(0, 10);
-  const meta = item.type === 'income' ? 'Einnahme' : `${RING_LABEL[item.ring!]} · ${item.kind}`;
+  const meta = item.type === 'income' ? 'Einnahme' : RING_LABEL[item.ring!];
   return (
     <div className="flex items-center gap-3 px-4 py-2.5">
       <button type="button" onClick={() => onOpen(item.source)} className="flex items-center gap-3 flex-1 min-w-0 text-left min-h-[44px]">
@@ -32,7 +33,7 @@ export const ItemRow = ({ item, onOpen, onToggle }: {
           </div>
         </div>
         <div className={`text-[15px] font-semibold num ${item.type === 'income' ? 'text-plus' : ''}`}>
-          {item.type === 'income' ? '+' : '−'}{euro(item.amount)}
+          {item.type === 'income' ? '+' : '−'}{item.kind === 'schwankt' && !item.done ? 'ca. ' : ''}{euro(item.amount)}
         </div>
       </button>
       <button type="button" onClick={() => onToggle(item.source)} aria-label={item.done ? `${item.title} wieder öffnen` : `${item.title} erledigt`}
@@ -67,29 +68,12 @@ const askClaudeUrl = (q: string) =>
 const monthName = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
 const signed = (n: number) => `${n < 0 ? '−' : ''}${euro(Math.abs(n))}`;
 
-/** Ruhig-schlafen-Check: vier Punkte, grün = alles gut, sonst steht dabei, was zu tun ist. */
-const Check = ({ ok, title, hint, onClick }: { ok: boolean; title: string; hint: string; onClick?: () => void }) => (
-  <button type="button" onClick={onClick} className="flex items-start gap-2.5 text-left min-h-[44px] py-1">
-    <span className={`mt-[3px] w-[18px] h-[18px] rounded-full flex items-center justify-center flex-shrink-0 ${ok ? 'bg-plus text-black' : 'border-2 border-firma-light'}`}>
-      {ok && <IconCheck size={11} />}
-    </span>
-    <span className="min-w-0">
-      <span className="block text-[14px] font-semibold">{title}</span>
-      <span className={`block text-[13px] leading-snug ${ok ? 'text-ink-muted' : 'text-firma-light'}`}>{hint}</span>
-    </span>
-  </button>
-);
-
-export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r: 'monat' | 'klickwerk' | 'zukunft' | 'profil') => void }) => {
+export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r: Route) => void }) => {
   const f = useFinance();
   const today = new Date();
   const todayIso = today.toISOString().slice(0, 10);
   const loading = f.tx.isLoading || f.accounts.loading;
   const r = useMemo(() => frei(f.forecastInput), [f.forecastInput]);
-  const rings = ringSummary(f.forecastInput, monthKey(today));
-  const eingang = useEingang();
-  const tax = useTaxEstimate();
-  const auto = autonomy(f.forecastInput);
   const [open, setOpen] = useState(false);
   const [balanceOpen, setBalanceOpen] = useState(false);
   const [balance, setBalance] = useState('');
@@ -104,12 +88,21 @@ export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r
     .filter((i) => !i.done)
     .sort((a, b) => a.date!.localeCompare(b.date!));
 
-  // Check-Punkte
-  const over = f.forecastInput.budgets.filter((b) => b.isActive && Math.abs(b.spentAmount || 0) > b.budgetedAmount);
-  const planOk = over.length === 0 && (r.free ?? 0) >= 0;
-  const taxNeed = tax.calc?.est.total ?? null;
-  const taxHave = f.accounts.balanceOf('steuer');
-  const polsterMonths = auto.months ?? 0;
+  // Rest des Monats (nach den nächsten 7 Tagen) und große Brocken der nächsten 3 Monate
+  const [restOpen, setRestOpen] = useState(false);
+  const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().slice(0, 10);
+  const open3 = f.tx.allTransactions
+    .filter((t) => t.date && !t.isBudgetTransaction && t.type === 'expense' && t.date > in7)
+    .map((t) => toItem(t, f.forecastInput.isDone, today))
+    .filter((i) => !i.done);
+  const rest = open3.filter((i) => i.date! <= monthEnd).sort((a, b) => a.date!.localeCompare(b.date!));
+  const restSum = rest.reduce((s, i) => s + i.amount, 0);
+  const in3m = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate()).toISOString().slice(0, 10);
+  const big = open3.filter((i) => i.date! <= in3m && i.amount >= 100).sort((a, b) => b.amount - a.amount).slice(0, 5)
+    .sort((a, b) => a.date!.localeCompare(b.date!));
+  const year = useMemo(() => yearOutlook({ today, transactions: f.tx.allTransactions, isDone: f.forecastInput.isDone, budgets: f.budgets, konto: f.forecastInput.balances.konto }),
+    [f.tx.allTransactions, f.forecastInput.isDone, f.budgets, f.forecastInput.balances.konto]); // eslint-disable-line react-hooks/exhaustive-deps
+  const warnings = earlyWarnings(year, today).filter((w) => !f.projects.some((p) => p.title.includes(new Date(`${w.key}-01T00:00:00`).toLocaleDateString('de-AT', { month: 'long' }))));
 
   const wishValue = parseEuro(wish);
   const wishDate = wishMonth === monthKey(today) ? todayIso : `${wishMonth}-01`;
@@ -129,21 +122,6 @@ export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r
         <h1 className="text-[34px] font-extrabold tracking-[-.03em] leading-tight">Heute</h1>
       </div>
 
-      <Card className="rounded-[26px] px-4 py-3 grid grid-cols-1 tab:grid-cols-2 desk:grid-cols-4 gap-x-4">
-        {loading ? <div className="h-[88px] skeleton rounded-2xl col-span-full" /> : (
-          <>
-            <Check ok={planOk} title="Monat im Plan" onClick={() => go('monat')}
-              hint={planOk ? 'Kein Budget überzogen, Frei ist im Plus.' : over.length ? `${over.map((b) => b.name).slice(0, 2).join(', ')} über Budget` : 'Frei ist im Minus. Etwas verschieben oder Kann kürzen.'} />
-            <Check ok={eingang.entries.length === 0} title="Nichts offen"
-              hint={eingang.entries.length === 0 ? 'Keine überfälligen Zahlungen, Eingang leer.' : `${eingang.entries.length} zu erledigen, siehe unten.`} />
-            <Check ok={taxNeed !== null && taxHave >= taxNeed} title="Steuer gedeckt" onClick={() => go('klickwerk')}
-              hint={taxNeed === null ? 'Wird berechnet …' : taxHave >= taxNeed ? `Steuer-Topf reicht (${euro(taxHave)}).` : `Steuer-Topf ${euro(taxHave)} von ${euro(taxNeed)}`} />
-            <Check ok={polsterMonths >= 3} title="Polster da" onClick={() => go('zukunft')}
-              hint={polsterMonths >= 3 ? `Trägt den Muss-Ring ${polsterMonths.toLocaleString('de-AT', { maximumFractionDigits: 1 })} Monate.` : `Trägt Muss ${polsterMonths.toLocaleString('de-AT', { maximumFractionDigits: 1 })} von 3 Monaten.`} />
-          </>
-        )}
-      </Card>
-
       <Card as="button" className="rounded-[26px] px-5 py-[18px] flex items-center gap-4 text-left w-full" onClick={() => (r.free === null ? setBalanceOpen(true) : setOpen(true))}>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-ink-muted">{r.payday ? `Frei bis zum Gehalt (${dayNum(r.payday.date)}. ${monthShort(r.payday.date)})` : 'Frei in den nächsten Wochen'}</div>
@@ -157,10 +135,6 @@ export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r
             <div className="text-[15px] text-ink-soft mt-1 leading-snug">Trag deinen Kontostand ein oder verbinde die Bank im Profil, dann rechne ich aus, was bis zum Gehalt frei ist.</div>
           )}
         </div>
-        <div className="hidden min-[380px]:block" aria-hidden>
-          <RingStack label="Ringe diesen Monat" size={92} stroke={9} values={rings.map((x) => ({ ring: x.ring, progress: x.progress }))}
-            center={<div className="text-[12px] font-bold text-ink-muted">{monthShort(todayIso)}</div>} />
-        </div>
         <IconChevronRight className="text-ink-faint" />
       </Card>
 
@@ -172,14 +146,25 @@ export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r
         ))}
       </div>
 
-      <Eingang onEdit={onEdit} />
-      <Auffaellig />
-      <PruefenCard />
+      <Card className="rounded-[26px] overflow-hidden">
+        <div className="px-4 pt-3.5 pb-1 text-[16px] font-bold">Nächste 7 Tage</div>
+        {week.map((item, i) => (
+          <div key={item.id}>
+            {i > 0 && <Divider inset={62} />}
+            <ItemRow item={item} onOpen={onEdit} onToggle={f.toggleDone} />
+          </div>
+        ))}
+        {week.length === 0 && <div className="px-4 pb-3.5 text-[14px] text-ink-muted">Die nächsten 7 Tage ist nichts fällig.</div>}
+      </Card>
 
-      {week.length > 0 && (
+      {rest.length > 0 && (
         <Card className="rounded-[26px] overflow-hidden">
-          <div className="px-4 pt-3.5 pb-1 text-[16px] font-bold">Nächste 7 Tage</div>
-          {week.map((item, i) => (
+          <button type="button" onClick={() => setRestOpen(!restOpen)} aria-expanded={restOpen} className="w-full flex items-center gap-2 px-4 py-3.5 text-left">
+            <span className="flex-1 text-[16px] font-bold">Bis Monatsende noch <span className="num">{euro(restSum)}</span></span>
+            <span className="text-[13px] text-ink-muted">{rest.length} Posten</span>
+            <IconChevronRight className={`text-ink-faint transition-transform ${restOpen ? 'rotate-90' : ''}`} />
+          </button>
+          {restOpen && rest.map((item, i) => (
             <div key={item.id}>
               {i > 0 && <Divider inset={62} />}
               <ItemRow item={item} onOpen={onEdit} onToggle={f.toggleDone} />
@@ -187,6 +172,27 @@ export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r
           ))}
         </Card>
       )}
+
+      {big.length > 0 && (
+        <Card className="rounded-[26px] overflow-hidden">
+          <div className="px-4 pt-3.5 pb-1">
+            <div className="text-[16px] font-bold">Große Brocken der nächsten 3 Monate</div>
+            <div className="text-[13px] text-ink-muted">Zum Im-Kopf-Behalten.</div>
+          </div>
+          {big.map((i) => (
+            <button key={i.id} type="button" onClick={() => onEdit(i.source)} className="w-full flex items-center gap-3 px-4 py-2.5 border-t border-white/[.08] text-left min-h-[48px]">
+              <span className="w-[52px] text-[13px] font-bold text-ink-muted">{new Date(`${i.date}T00:00:00`).toLocaleDateString('de-AT', { month: 'short' })}</span>
+              <span className="flex-1 min-w-0 truncate text-[15px] font-semibold">{i.title}</span>
+              <span className="text-[15px] font-bold num">{i.source.kind === 'schwankt' ? 'ca. ' : ''}{euro(i.amount)}</span>
+            </button>
+          ))}
+        </Card>
+      )}
+
+      <Eingang onEdit={onEdit} />
+      {warnings.length > 0 && <Vorwarnungen warnings={warnings} />}
+      <Auffaellig />
+      <PruefenCard />
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Frei bis zum Gehalt">
         <div className="flex flex-col gap-1 text-[15px] num">
@@ -213,7 +219,7 @@ export const Heute = ({ onEdit, go }: { onEdit: (t: Transaction) => void; go: (r
             : <div className="text-[14px] text-firma-light font-semibold">Wird eng: am {dayNum(afford.lowest.date)}. {monthShort(afford.lowest.date)} würden {euro(-afford.lowest.balance)} fehlen. Probier einen späteren Monat.</div>)}
         </div>
         <div className="text-[13px] text-ink-muted mx-1">Eingerechnet sind alle geplanten Posten, Budgets, SVS und die Steuer-Rücklage. Schwankende Einnahmen wie ElevenLabs zählen mit dem Durchschnitt.</div>
-        <button type="button" onClick={() => { setOpen(false); go('monat'); }} className="text-link font-semibold min-h-[44px] self-start">Monat und Ringe ansehen</button>
+        <button type="button" onClick={() => { setOpen(false); go('forecast'); }} className="text-link font-semibold min-h-[44px] self-start">Forecast ansehen</button>
       </Sheet>
 
       <Sheet open={balanceOpen} onClose={() => setBalanceOpen(false)} title="Kontostand"

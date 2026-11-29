@@ -9,6 +9,10 @@ import { dayNum, euro, monthShort } from '../ui/format';
 import type { Transaction } from '../types';
 import { AssignSheet } from './AssignSheet';
 import { MonatsabschlussSheet, useMonthClosing } from './Monatsabschluss';
+import { findDuplicates } from '../core/duplicates';
+import { showToast } from '../ui/toast';
+
+const readDismissed = (): string[] => { try { return JSON.parse(localStorage.getItem('fb-dup-ok') || '[]'); } catch { return []; } };
 
 const SOURCE: Record<FinanceTodo['source'], string> = { manual: '', claude: 'von Claude', auto: 'automatisch' };
 
@@ -17,7 +21,8 @@ type Entry =
   | { kind: 'bank'; key: string; date: string; b: BankItem }
   | { kind: 'frage'; key: string; date: string; todo: FinanceTodo }
   | { kind: 'pruefen'; key: string; date: string; count: number }
-  | { kind: 'abschluss'; key: string; date: string };
+  | { kind: 'abschluss'; key: string; date: string }
+  | { kind: 'dublette'; key: string; date: string; a: Transaction; b: Transaction };
 
 /** Liefert die offenen Punkte, damit Heute den Zähler und den Ruhig-schlafen-Check kennt. */
 export function useEingang() {
@@ -32,16 +37,20 @@ export function useEingang() {
   const bank: Entry[] = f.bank.inbox.map((b) => ({ kind: 'bank' as const, key: `b:${b.id}`, date: b.bookingDate, b }));
   const closing = useMonthClosing();
   const abschluss: Entry[] = closing.due ? [{ kind: 'abschluss' as const, key: `a:${closing.month}`, date: new Date().toISOString().slice(0, 10) }] : [];
+  const [dupOk, setDupOk] = useState<string[]>(readDismissed);
+  const dups: Entry[] = findDuplicates(f.tx.allTransactions)
+    .map(([a, b]) => ({ kind: 'dublette' as const, key: `d:${a.id}:${b.id}`, date: a.date, a, b }))
+    .filter((d) => !dupOk.includes(d.key));
   const fragen: Entry[] = f.todos.todos.map((t) => ({ kind: 'frage' as const, key: `q:${t.id}`, date: t.dueDate || t.createdAt.slice(0, 10), todo: t }));
   // Überfälliges zuerst, dann Fragen mit Datum, dann Bank
-  const entries = [...abschluss, ...overdue.sort((a, b) => a.date.localeCompare(b.date)), ...fragen.sort((a, b) => a.date.localeCompare(b.date)), ...bank];
-  return { entries, closing, overdue: overdue.length, bank: bank.length, fragen: fragen.length };
+  const entries = [...abschluss, ...dups, ...overdue.sort((a, b) => a.date.localeCompare(b.date)), ...fragen.sort((a, b) => a.date.localeCompare(b.date)), ...bank];
+  return { entries, closing, okDup: (k: string) => { const n = [...dupOk, k]; setDupOk(n); try { localStorage.setItem('fb-dup-ok', JSON.stringify(n)); } catch { /* egal */ } }, overdue: overdue.length, bank: bank.length, fragen: fragen.length };
 }
 
 /** Heute → Zu erledigen: ein Eingang für Überfälliges, offene Fragen und neue Bankumsätze. Leer = unsichtbar. */
 export const Eingang = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
   const f = useFinance();
-  const { entries, closing } = useEingang();
+  const { entries, closing, okDup } = useEingang();
   const [closingOpen, setClosingOpen] = useState(false);
   const [all, setAll] = useState(false);
   const [bankItem, setBankItem] = useState<BankItem | null>(null);
@@ -131,6 +140,17 @@ export const Eingang = ({ onEdit }: { onEdit: (t: Transaction) => void }) => {
               </button>
               <span className={`text-[15px] font-semibold num ${e.b.amount > 0 ? 'text-plus' : ''}`}>{e.b.amount > 0 ? '+' : '−'}{euro(Math.abs(e.b.amount))}</span>
               <button type="button" onClick={() => f.bank.resolve(e.b.id, 'ignored')} className="text-xs text-ink-muted px-1 min-h-[44px]">Ignorieren</button>
+            </>
+          )}
+          {e.kind === 'dublette' && (
+            <>
+              <button type="button" onClick={() => onEdit(e.b)} className="flex-1 min-w-0 text-left min-h-[44px]">
+                <div className="text-[15px] font-semibold truncate">Doppelt? {e.a.title}</div>
+                <div className="text-xs text-ink-muted">zweimal im Plan ({euro(Math.abs(e.a.amount))} · {euro(Math.abs(e.b.amount))})</div>
+              </button>
+              <button type="button" onClick={async () => { const { id, ...rest } = e.b; await f.tx.handleDeleteTransaction(id); okDup(e.key); showToast('Zusammengeführt', { label: 'Rückgängig', run: () => { f.tx.handleAddTransaction(rest); } }); }}
+                className="text-[13px] text-link font-semibold px-1 min-h-[44px]">Zusammenführen</button>
+              <button type="button" onClick={() => okDup(e.key)} className="text-xs text-ink-muted px-1 min-h-[44px]">Passt</button>
             </>
           )}
           {e.kind === 'abschluss' && (

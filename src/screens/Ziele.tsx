@@ -120,6 +120,12 @@ export const Ziele = ({ embedded }: { embedded?: boolean } = {}) => {
             <span><b>{euro(p.currentAmount)}</b> <span className="text-ink-muted">von {euro(p.targetAmount)}</span></span>
             <button type="button" onClick={() => open({ type: 'deposit', goal: p })} className="text-link font-semibold min-h-[40px] px-2">Einzahlen</button>
           </div>
+          <div className="text-[13px] text-ink-muted num">{(() => {
+            const left = Math.max(0, p.targetAmount - p.currentAmount);
+            const months = Math.max(1, Math.round((Date.parse(`${p.dueDate}T00:00:00`) - Date.now()) / (30.44 * 86400000)));
+            return left <= 0 ? 'Ziel erreicht 🎉' : `Jeden Monat ${euro(Math.ceil(left / months / 5) * 5)} zurücklegen (noch ${months} ${months === 1 ? 'Monat' : 'Monate'})`;
+          })()}
+          </div>
         </Card>
       ))}
       <button type="button" onClick={() => open({ type: 'goal', goal: null })} className="glass rounded-[18px] min-h-[48px] font-semibold text-[15px]">+ Neues Ziel</button>

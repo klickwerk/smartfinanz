@@ -7,7 +7,8 @@ import { FinanceProvider } from './app/FinanceContext';
 import { Shell, useRoute } from './app/Shell';
 import { FarbweltProvider } from './ui/Farbwelt';
 import { Heute } from './screens/Heute';
-import { Monat } from './screens/Monat';
+import { Forecast } from './screens/Forecast';
+import { Planung } from './screens/Planung';
 import { Firma } from './screens/Firma';
 import { Zukunft } from './screens/Zukunft';
 import { Profil } from './screens/Profil';
@@ -29,7 +30,8 @@ const SignedInApp = () => {
       <Shell route={route} go={go} onNew={openNew}>
         <ErrorBoundary resetKey={route}>
         {route === 'heute' && <Heute onEdit={openEdit} go={go} />}
-        {route === 'monat' && <Monat onEdit={openEdit} />}
+        {route === 'forecast' && <Forecast onEdit={openEdit} />}
+        {route === 'planung' && <Planung />}
         {route === 'klickwerk' && <Firma />}
         {route === 'zukunft' && <Zukunft goProfil={() => go('profil')} />}
         {route === 'pruefen' && <Pruefen />}

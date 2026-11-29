@@ -1,22 +1,22 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Backdrop, FARBWELTEN, Farbwelt, useFarbwelt } from '../ui/Farbwelt';
-import { IconBriefcase, IconCheck, IconGoal, IconHome, IconPlus, IconRings } from '../ui/icons';
+import { IconBriefcase, IconCheck, IconGoal, IconHome, IconPlus, IconYears } from '../ui/icons';
 import { useAuth } from '../context/AuthContext';
 import { initials } from '../ui/format';
 import { useFinance } from './FinanceContext';
 
-export type Route = 'heute' | 'monat' | 'klickwerk' | 'zukunft' | 'pruefen' | 'profil';
+export type Route = 'heute' | 'forecast' | 'planung' | 'klickwerk' | 'zukunft' | 'pruefen' | 'profil';
 
 const NAV: { id: Exclude<Route, 'profil'>; label: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
   { id: 'heute', label: 'Heute', Icon: IconHome },
-  { id: 'monat', label: 'Monat', Icon: IconRings },
+  { id: 'forecast', label: 'Forecast', Icon: IconYears },
+  { id: 'planung', label: 'Planung', Icon: IconGoal },
   { id: 'klickwerk', label: 'Klickwerk', Icon: IconBriefcase },
-  { id: 'zukunft', label: 'Zukunft', Icon: IconGoal },
 ];
 
-const ROUTES: Route[] = ['heute', 'monat', 'klickwerk', 'zukunft', 'pruefen', 'profil'];
+const ROUTES: Route[] = ['heute', 'forecast', 'planung', 'klickwerk', 'zukunft', 'pruefen', 'profil'];
 // Alte Adressen aus Version 1 landen im neuen Bereich
-const LEGACY: Record<string, Route> = { toepfe: 'monat', ringe: 'monat', planung: 'monat', firma: 'klickwerk', ziele: 'zukunft', jahre: 'zukunft' };
+const LEGACY: Record<string, Route> = { monat: 'forecast', toepfe: 'forecast', ringe: 'forecast', firma: 'klickwerk', ziele: 'planung', jahre: 'zukunft' };
 
 /** Einfaches Hash-Routing (#/ringe), damit Zurück-Button und Links funktionieren. */
 export const useRoute = (fallback: Route) => {
