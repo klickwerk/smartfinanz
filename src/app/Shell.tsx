@@ -97,7 +97,7 @@ export const Shell = ({ route, go, onNew, children }: {
 
       {/* Desktop: Seitenleiste */}
       <aside className="hidden desk:flex fixed left-0 top-0 bottom-0 w-[264px] p-5 flex-col gap-6 z-20">
-        <div className="glass rounded-[26px] p-5 flex-1 flex flex-col gap-6">
+        <div className="glass-float rounded-[26px] p-5 flex-1 flex flex-col gap-6">
           <div>
             <div className="text-[13px] font-semibold text-ink-muted">Financebaby</div>
             <div className="text-[22px] font-extrabold tracking-[-.02em]">{householdName}</div>
@@ -125,7 +125,7 @@ export const Shell = ({ route, go, onNew, children }: {
       <main className="relative z-10 desk:pl-[264px]">
         {/* Tablet: obere Navigation */}
         <div className="hidden tab:flex desk:hidden sticky top-0 z-20 px-6 pt-4 pb-2 gap-3 items-center">
-          <nav className="glass rounded-full p-1 flex gap-1 flex-1" aria-label="Hauptnavigation">
+          <nav className="glass-float rounded-full p-1 flex gap-1 flex-1" aria-label="Hauptnavigation">
             {NAV.map((n) => (
               <a key={n.id} href={`#/${n.id}`} aria-current={route === n.id ? 'page' : undefined}
                 className={`flex-1 min-h-[44px] rounded-full flex items-center justify-center gap-2 text-sm font-semibold ${route === n.id ? 'bg-white/[.16] text-white' : 'text-ink-soft'}`}>
@@ -134,12 +134,12 @@ export const Shell = ({ route, go, onNew, children }: {
             ))}
           </nav>
           <FabButton onClick={onNew} size={52} />
-          <a href="#/profil" aria-label="Profil & Einstellungen" className="glass w-[52px] h-[52px] rounded-full flex items-center justify-center text-sm font-bold">{me}</a>
+          <a href="#/profil" aria-label="Profil & Einstellungen" className="glass-float w-[52px] h-[52px] rounded-full flex items-center justify-center text-sm font-bold">{me}</a>
         </div>
         {/* Handy: Profil von jeder Seite oben rechts */}
         {route !== 'profil' && (
           <a href="#/profil" aria-label="Profil & Einstellungen"
-            className="tab:hidden absolute right-[18px] top-[max(16px,env(safe-area-inset-top))] z-20 glass w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold">{me}</a>
+            className="tab:hidden absolute right-[18px] top-[max(16px,env(safe-area-inset-top))] z-20 glass-float w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold">{me}</a>
         )}
 
         <div className="mx-auto w-full max-w-[1120px] px-[18px] tab:px-6 desk:px-10 pt-4 desk:pt-8 pb-[130px] tab:pb-16">
@@ -149,7 +149,7 @@ export const Shell = ({ route, go, onNew, children }: {
 
       {/* Handy: schwebende Tab-Leiste + Plus */}
       <nav className="tab:hidden fixed left-4 right-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-30 flex gap-2.5 items-center" aria-label="Hauptnavigation">
-        <div className="glass rounded-full p-[5px] flex gap-0.5 flex-1">
+        <div className="glass-float rounded-full p-[5px] flex gap-0.5 flex-1">
           {NAV.map((n) => (
             <a key={n.id} href={`#/${n.id}`} aria-current={route === n.id ? 'page' : undefined}
               onClick={() => go(n.id)}

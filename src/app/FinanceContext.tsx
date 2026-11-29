@@ -82,7 +82,7 @@ const useFinanceData = () => {
   );
 
   const kontoAccount = accountsApi.accounts.find((a) => a.kind === 'konto');
-  const forecastInput: ForecastInput = {
+  const forecastInput: ForecastInput = useMemo(() => ({
     transactions,
     budgets: peopleApi.people.some((p) => p.id === person) ? liveBudgets.filter((b) => b.personId === person) : liveBudgets,
     isDone: (t) => transactionService.getEffectiveStatus(t) === 'completed',
@@ -92,7 +92,9 @@ const useFinanceData = () => {
       notgroschen: accountsApi.balanceOf('notgroschen'),
       steuer: accountsApi.balanceOf('steuer'),
     },
-  };
+  }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [transactions, liveBudgets, person, peopleApi.people, accountsApi.accounts]);
 
   // 12-Monats-Vorschau gilt immer für den ganzen Haushalt (ein Kontostand), unabhängig vom Personen-Filter
   const spielraumAll = useMemo(

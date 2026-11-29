@@ -72,7 +72,7 @@ export const Backdrop = () => {
   const blob = (style: React.CSSProperties, color: string, blur: number) => (
     <div
       className="absolute rounded-full transition-[background] duration-700"
-      style={{ ...style, background: `radial-gradient(closest-side, ${color}, transparent)`, filter: `blur(${blur}px)` }}
+      style={{ ...style, background: `radial-gradient(closest-side, ${color}, transparent ${100 - Math.min(40, blur)}%)` }}
     />
   );
   return (

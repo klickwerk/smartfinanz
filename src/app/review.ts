@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabaseClient';
 import { learnPattern } from '../core/bank';
 import { monthProgress, type MonthProgress, type ReviewItem } from '../core/review';
 import { invalidateYearRows } from '../hooks/useTaxEstimate';
+import { invalidateFirmaRows } from './firmaRows';
 
 const bankGroup = (r: { kind_of: string | null; amount: number }): ReviewItem['group'] =>
   r.kind_of === 'transfer' ? 'transfer' : Number(r.amount) > 0 ? 'einnahme' : 'ausgabe';
@@ -91,6 +92,7 @@ export async function saveHistoryEdit(item: ReviewItem, e: HistoryEdit, learn: b
     }
   }
   invalidateYearRows();
+  invalidateFirmaRows();
   return others;
 }
 

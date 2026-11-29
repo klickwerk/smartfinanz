@@ -1,3 +1,4 @@
+import { ErrorBoundary } from './app/ErrorBoundary';
 import { useState } from 'react';
 import { AuthForm } from './components/auth/AuthForm';
 import { LoadingScreen } from './components/auth/LoadingScreen';
@@ -25,12 +26,14 @@ const SignedInApp = () => {
   return (
     <FinanceProvider>
       <Shell route={route} go={go} onNew={openNew}>
+        <ErrorBoundary resetKey={route}>
         {route === 'heute' && <Heute onEdit={openEdit} go={go} />}
         {route === 'monat' && <Monat onEdit={openEdit} />}
         {route === 'klickwerk' && <Firma />}
         {route === 'zukunft' && <Zukunft goProfil={() => go('profil')} />}
         {route === 'pruefen' && <Pruefen />}
         {route === 'profil' && <Profil />}
+        </ErrorBoundary>
       </Shell>
       <Erfassen open={sheet.open} editing={sheet.editing} onClose={() => setSheet({ open: false, editing: null })} />
     </FinanceProvider>
